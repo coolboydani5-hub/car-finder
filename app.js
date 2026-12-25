@@ -259,8 +259,8 @@ const screens = {
     <a class="nudge" href="#/engines">${icon('engine')}<span><b>Engine settings</b><small>Shake and sound are in the engine lab</small></span>${icon('next')}</a>
     <section class="card"><h2>Start again</h2><p>Clears saved cars, filters and your figures on this phone.</p><button type="button" class="btn alt" data-wipe>Clear my data</button></section>
     <section class="card"><h2>About</h2><p>This is a mock-up. Cars, prices and figures are examples.</p>${CARS.some(c => c.photo) ? '<a class="credit" href="#/credits">Photo credits</a>' : ''}</section>`],
-  engines: () => ['Engine lab', '<iframe src="engine-lab/index.html" title="Engine lab" allow="autoplay"></iframe>'],
-  learn: () => { const at = topic ? '#' + topic : ''; topic = ''; return ['Learn', `<iframe src="learn/index.html${at}" title="Learn about cars"></iframe>`]; }
+  engines: () => ['Engine lab', ''],
+  learn: () => ['Learn', '']
 };
 
 // ---------- One car ----------
@@ -307,6 +307,10 @@ const carPage = (c, tab) => [c.name, `<section class="hero show">${picture(c)}${
 // ---------- Moving around ----------
 // These pages are framed and bring their own title band.
 const FRAMED = ['engines', 'learn'];
+const FRAME = {
+  engines: () => '<iframe src="engine-lab/index.html" title="Engine lab" allow="autoplay"></iframe>',
+  learn: at => `<iframe src="learn/index.html${at}" title="Learn about cars"></iframe>`
+};
 const NAV = [['garage', 'Garage', 'home'], ['search', 'Search', 'search'], ['plate', 'Plate', 'plate'], ['engines', 'Engines', 'engine'], ['learn', 'Learn', 'book']];
 const view = $('#view'), title = $('#title'), back = $('#back'), side = $('#side'), sheet = $('#sheet');
 back.innerHTML = icon('back'); back.setAttribute('aria-label', 'Back');
@@ -327,6 +331,37 @@ const route = () => {
   if (page === 'check') return { page, reg: id || '' };
   return { page: screens[page] ? page : 'garage' };
 };
+// Framed pages take seconds to build, so each one stays loaded after its first visit and is only hidden.
+const frames = {}, shown = () => FRAMED.includes(last?.page) ? frames[last.page] : null;
+// Browsers keep drawing a hidden page. This holds its next frames until it is shown again, to save battery.
+const rest = f => { try {
+  const w = f.contentWindow, real = w.requestAnimationFrame, held = [];
+  if (f.wake) return;
+  w.requestAnimationFrame = fn => held.push(fn);
+  f.wake = () => { f.wake = null; w.requestAnimationFrame = real; held.forEach(fn => w.requestAnimationFrame(fn)); };
+} catch { /* a page we may not touch keeps drawing */ } };
+const hideFrame = (page, f) => {
+  if (f.classList.contains('off')) return;
+  try { if (page === 'engines') f.contentDocument.querySelector('#start.on')?.click(); } catch { /* same */ } // the engine must not run on out of sight
+  f.contentWindow.postMessage({ type: 'hidden' }, '*'); f.classList.add('off'); f.inert = true; rest(f);
+};
+const showFrame = page => {
+  for (const [p, f] of Object.entries(frames)) if (p !== page) hideFrame(p, f);
+  if (page !== 'engines') document.body.classList.remove('wide');
+  if (!FRAMED.includes(page)) return;
+  const at = page === 'learn' && topic ? '#' + topic : ''; topic = '';
+  let f = frames[page];
+  if (!f) {
+    $('#frames').insertAdjacentHTML('beforeend', FRAME[page](at)); f = frames[page] = $('#frames').lastElementChild;
+    f.addEventListener('load', () => { f.wake = null; if (f.classList.contains('off')) rest(f); }); // it may finish loading, or load itself again, while hidden
+    return;
+  }
+  f.classList.remove('off'); f.inert = false; f.wake?.(); f.contentWindow.postMessage({ type: 'shown' }, '*');
+  if (page === 'learn') try { // "Your engine" describes the build in the lab, so it is drawn again each time
+    const w = f.contentWindow, spot = w.location;
+    if (at && spot.hash !== at) spot.hash = at; else if (spot.hash === '#my-engine') w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  } catch { if (at) f.src = f.src.split('#')[0] + at; }
+};
 const enter = el => { if (still()) return; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); };
 const render = () => {
   const r = route(), same = last && r.page === 'car' && last.car === r.car;
@@ -341,7 +376,7 @@ const render = () => {
     if (scrollY > top) scrollTo(0, top);
   } else {
     const [t, html] = r.page === 'car' ? carPage(r.car, r.tab) : r.page === 'check' ? PlateCheck.page(r.reg) : screens[r.page]();
-    title.textContent = t; view.innerHTML = html; view.dataset.tab = r.tab || ''; view.className = FRAMED.includes(r.page) ? 'full' : '';
+    title.textContent = t; view.innerHTML = html; view.dataset.tab = r.tab || ''; view.className = FRAMED.includes(r.page) ? 'full' : ''; showFrame(r.page);
     document.body.className = r.page === 'car' ? 'oncar' : FRAMED.includes(r.page) ? 'framed' : '';
     side.innerHTML = r.page === 'car' ? saveBtn(r.car) : FRAMED.includes(r.page) ? '' : `${r.page === 'check' ? '' : '<span class="note">Example data</span>'}${['settings', 'compare', 'credits'].includes(r.page) ? '' : `<a class="round" href="#/settings" aria-label="Settings">${icon('sliders')}</a>`}`;
     document.title = t + ' | Car Finder';
@@ -358,7 +393,7 @@ let prior = 'garage';
 // The engine lab asks for the whole screen when the phone is sideways.
 const wide = on => { document.body.classList.toggle('wide', on); measure(); };
 addEventListener('message', ev => {
-  const f = view.querySelector('iframe'), m = ev.data;
+  const f = shown(), m = ev.data;
   if (!f || ev.origin !== location.origin || ev.source !== f.contentWindow || !m) return;
   if (m.type === 'engine-lab:wide') wide(!!m.on);
   // Learn and the engine lab can open each other.

@@ -20,9 +20,11 @@ function curve(points, x) { // a smooth line through points [x, y] with no overs
 // ---- a shell: one wall that runs round the car from the middle of the nose to the middle of the tail, and a lid on top
 // a row is [half width, distance from the nose, top height, bottom height, lean in at the top, tuck in at the bottom, (top half width, top distance)]
 class Shell {
-  constructor(o) { Object.assign(this, { r: .05, vf: .9, extra: null, bump: null }, o); this.n = this.rows.length - 1; [this.s1, this.s2] = this.corners; }
-  row(s) { return spline(this.rows, clamp(s, 0, this.n)); }
-  out(s) { const e = 1e-3, a = this.row(s - e), b = this.row(s + e), dx = b[0] - a[0], du = b[1] - a[1], l = Math.hypot(dx, du) || 1; return s < e ? [0, -1] : s > this.n - e ? [0, 1] : [du / l, -dx / l]; }
+  constructor(o) { Object.assign(this, { r: .05, vf: .9, extra: null, bump: null }, o); this.n = this.rows.length - 1; this.seen = new Map(); this.sides = new Map(); [this.s1, this.s2] = this.corners; }
+  // the same places are asked for many times while a car is built, so the answers are kept. Do not change a row that you get
+  row(s) { s = clamp(s, 0, this.n); let q = this.seen.get(s); if (!q) { if (this.seen.size > 4000) this.seen.clear(); this.seen.set(s, q = spline(this.rows, s)); } return q; }
+  out(s) { let q = this.sides.get(s); if (!q) { if (this.sides.size > 4000) this.sides.clear(); this.sides.set(s, q = this.out_(s)); } return q; }
+  out_(s) { const e = 1e-3, a = this.row(s - e), b = this.row(s + e), dx = b[0] - a[0], du = b[1] - a[1], l = Math.hypot(dx, du) || 1; return s < e ? [0, -1] : s > this.n - e ? [0, 1] : [du / l, -dx / l]; }
   wall(s, v) {
     const q = this.row(s), [nx, nu] = this.out(s), r = this.r, vf = this.vf, k = Math.min(1, v / vf), H = q[2] - r - q[3]; let y = q[3] + H * k, d;
     d = q[4] * smooth(.35, 1, k) ** 1.3 + q[5] * (1 - smooth(0, .45, k)) ** 1.5; const h = this.taper ? k : 0; let x = q[0], u = q[1]; if (this.taper) { x = mix(x, q[6], h); u = mix(u, q[7], h); d = -this.taper * Math.sin(Math.PI * k); }
@@ -33,7 +35,7 @@ class Shell {
   sAt(u) { let a = this.s1, b = this.s2; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (this.row(m)[1] < u) a = m; else b = m; } return (a + b) / 2; }
   lid(a, b) {
     if (a < 0) { const p = this.lid(-a, b); return [-p[0], p[1], p[2]]; }
-    const { s1, s2, n } = this, F = this.wall(a * s1, 1), B = this.wall(mix(n, s2, a), 1), S = this.wall(mix(s1, s2, b), 1), F0 = this.wall(0, 1), F1 = this.wall(s1, 1), B0 = this.wall(n, 1), B1 = this.wall(s2, 1);
+    const { s1, s2, n } = this, F = this.wall(a * s1, 1), B = this.wall(mix(n, s2, a), 1), S = this.wall(mix(s1, s2, b), 1), [F0, F1, B0, B1] = this.ends ||= [0, s1, n, s2].map(s => this.wall(s, 1));
     const t = clamp((S[2] - F1[2]) / (B1[2] - F1[2]), 0, 1), cu = mix(F0[2], B0[2], t), base = mix(F0[1], B0[1], t), g = (cu - F0[2]) / (B0[2] - F0[2]);
     const c = curve([[0, F0[1]], ...this.top, [1, B0[1]]], g), w = a ** 2.2, L = (i, A) => mix([0, c, cu][i], S[i], A) + mix(F[i], B[i], t) - mix(mix(F0[i], F1[i], A), mix(B0[i], B1[i], A), t);
     const p = [L(0, a), L(1, w), L(2, a)]; if (this.bump) p[1] += this.bump(p[0], p[2]) * smooth(0, .12, 1 - a) * smooth(0, .03, g) * smooth(0, .03, 1 - g); return p;

@@ -231,6 +231,7 @@ let starting = false; async function start(again = false) { if (starting) return
 async function start_(again) {
   if (shut()) return; if (mode === 'league' && League.over) { League.go(); modes(); facts(); if (state === 'over') quit(); return; }
   if (mode === 'story' && !Story.check(Story.now, mineCfg()).every(r => r.ok)) return;
+  if (!flat) try { Scene3D.wake(); } catch (e) { console.warn('road', e); flat = true; $('msg').textContent = '3D graphics could not start in this browser.'; $('go').disabled = true; return; }
   try { await audio(); } catch { $('msg').textContent = 'Sound could not start, so the race cannot run in this browser.'; return; }
   cost = costOf(); practice = !F.can(cost); paid = false; me = mineCfg(); foeSpec = pickFoe(); mach = foeSpec.machine ? Wonder.machine : ''; lane = !mach ? 1.9 : foeSpec.spot.place === 'runway' ? 5.4 : 2.7; torch = !!foeSpec.spot; step = torch ? .8 : .5; AMBER = -3 * step; if (torch) hint = ''; spot = foeSpec.spot || null; high = 0; near = 0; foe = foeCfg(foeSpec); red = me.red; st = null; seen = 0; overAt = 0; vis = { a: 0, b: 0 }; rev = 0; sent = ''; nosUntil = 0; foot = 0; left = 0; shifter = null; $('shift').hidden = true; wide(true); fx.length = 0;
   air = Weather.at(spot ? spot.place : 'strip', spot ? spot.time : daytime); const perks_ = Story.perks(), tyre_ = mach ? Weather.best(air) : Weather.tyre, base = spot ? (spot.time === 'rain' ? Math.max(spot.grip, GRIP[spot.place] || .95) : spot.grip) : 1; if (!flat && Scene3D.setDamp) Scene3D.setDamp(air.rain ? 0 : air.wet);
@@ -384,5 +385,5 @@ try { if (!flat) { Showroom.init($('car')); show3d = true; Showroom.calm = $('ca
 $('calm').addEventListener('change', () => { Showroom.calm = $('calm').checked; }); $('toon').checked = store('car-app-drag-toon') !== false; Scene3D.setLook && !flat && Scene3D.setLook($('toon').checked); $('toon').onchange = () => { store('car-app-drag-toon', $('toon').checked); Scene3D.setLook($('toon').checked); };
 modes(); lists(); looks(); if (mode === 'garage') shopping(); if (!flat) { preview(); Scene3D.ready()?.then(preview); }
 // the signs in the 3D places use the new fonts, so wait for them, but not for long
-Promise.race([Promise.all(['Bangers', 'Knewave', 'Saira Stencil One', 'Black Ops One', 'Rye', 'Reem Kufi'].map(f => document.fonts.load(`40px "${f}"`))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => { showScene(); if (show3d && state === 'menu' && !document.hidden) Showroom.run(true); }); requestAnimationFrame(frame);
+Promise.race([Promise.all(['Bangers', 'Knewave', 'Saira Stencil One', 'Black Ops One', 'Rye', 'Reem Kufi'].map(f => document.fonts.load(`40px "${f}"`))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => { showScene(); if (show3d && state === 'menu' && !document.hidden) Showroom.run(true); if (show3d) Scene3D.soon(() => state === 'menu'); }); requestAnimationFrame(frame);
 })();

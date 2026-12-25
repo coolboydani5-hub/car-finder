@@ -199,6 +199,7 @@ main .quick button{background:var(--card);border-color:var(--edge);color:var(--i
 .num{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--bad);color:var(--bad);font-weight:800}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
 /* the engine lab brings its own title band */
+#frames iframe.off{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none}
 body.framed header{display:none}body.framed iframe{height:calc(100dvh - var(--nh,70px))}
 .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* finish */

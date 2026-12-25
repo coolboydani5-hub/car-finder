@@ -70,7 +70,9 @@ function dress() { if (!spec || !scene) return; const k = (spec.model || 'coupe'
 const scale = () => id === 'road' ? 1 : clamp((H * 2.25 + 3) / 8.3, 1, 1.4);
 function set(q) { spec = q; dress(); }
 function place(name) { if (!MAKE[name]) name = 'road'; if (name === id) return; if (id && !calm) fly = 1; id = name; scene = sets[name] ||= (() => { const q = MAKE[name](), g = new T.Group(); for (const o of [...q.s.children]) if (!o.isLight) g.add(o); q.s.add(g); q.room = [g]; return q; })(); scene.s.environment = init.env; scene.s.environmentIntensity = 1; dress(); }
-function frame(now) { if (!on) return; requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; draw(dt); }
+// the graphics chip gets its programs ready in the background first, so the menu can be used while the car is still on its way
+let warm = 0; function prepare() { warm = 1; const go = () => { warm = 2; last = performance.now(); }; try { ren.compileAsync(scene.s, cam).then(go, go); } catch { go(); } }
+function frame(now) { if (!on) return; requestAnimationFrame(frame); if (warm < 2) { if (!warm && scene && group) prepare(); return; } const dt = Math.min(.05, (now - last) / 1000); last = now; draw(dt); }
 function draw(dt) {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || !scene) return; const r = Math.min(devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { ren.setPixelRatio(r); ren.setSize(w, h, false); cam.aspect = w / h; }
   t += dt; if (!init.held.size) { yaw += vy * dt; vy *= Math.exp(-dt * 3); if (!calm && t - touched > 5) yaw += .16 * dt * Math.min(1, (t - touched - 5) / 2); }

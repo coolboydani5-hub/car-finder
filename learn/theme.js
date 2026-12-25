@@ -25,3 +25,9 @@ let ACCENT = paint(stored('car-app-colour', 'blue'));
 let MODE = shade(stored('car-app-mode', 'auto'));
 let FONT = write(stored('car-app-font', 'figtree'));
 phoneDark.addEventListener('change', () => shade(MODE));
+// A choice made inside the engine lab, or in another tab, shows here straight away.
+addEventListener('storage', ev => {
+  if (ev.key === 'car-app-colour') ACCENT = paint(ev.newValue);
+  else if (ev.key === 'car-app-mode') MODE = shade(ev.newValue);
+  else if (ev.key === 'car-app-font') FONT = write(ev.newValue);
+});

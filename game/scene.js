@@ -30,7 +30,7 @@ const at = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new T.Ma
 const lin = (hex, k = 1) => { const c = new T.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
 
 // ---- ready-made car models (credits are in carmodel.js and in the game menu)
-const raw = Uint8Array.from(atob(CarModel.data), c => c.charCodeAt(0)).buffer, man = CarModel.man; delete CarModel.data;
+const unpack = t => { const s = atob(t), n = s.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i); return a.buffer; }, raw = unpack(CarModel.data), man = CarModel.man; delete CarModel.data;
 const HERO = man.hero, spinU = { value: 0 }, bodies = [];
 function part(o) {
   const p = Float32Array.from(new Int16Array(raw, o.p, o.v * 3), v => v / 1e4), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(Float32Array.from(new Int8Array(raw, o.n, o.v * 3), v => v / 127), 3));
@@ -168,7 +168,7 @@ function roadCanvas(two) {
     if (two) for (const m of [-.17, .17]) line(m, 0, h, '#e6b02e', .12);
   });
 }
-function setRoad(two) { const t = roadCanvas(two); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 720 / PERIOD); road.material.map?.dispose(); road.material.map = t; road.material.needsUpdate = true; roadTex = t; road.sticky = two === 'strip'; road.material.bumpScale = two === 'rail' || two === 'farm' || two === 'sand' ? .3 : 1.1; road.rough = ['farm', 'sand', 'rail'].includes(two); if (time) sheen(now); }
+function setRoad(two) { rouse(); const t = roadCanvas(two); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 720 / PERIOD); road.material.map?.dispose(); road.material.map = t; road.material.needsUpdate = true; roadTex = t; road.sticky = two === 'strip'; road.material.bumpScale = two === 'rail' || two === 'farm' || two === 'sand' ? .3 : 1.1; road.rough = ['farm', 'sand', 'rail'].includes(two); if (time) sheen(now); }
 // small stones in the surface. The same picture gives the light and dark grain and the small bumps
 let grain, stickyTex; const GRAIN = 1.5;
 function rough() {
@@ -214,7 +214,7 @@ function world() {
   const dot = canvasTex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const add = (color, opacity) => new T.MeshBasicMaterial({ map: dot, color, opacity, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }); lampPool = add('#ffc684', 0); lampPool.role = 'pool'; strip(new T.Mesh(bake(pools), lampPool), 40, ['open', 'city']); headPool = add('#fff2d6', 0);
   beam = new T.Mesh(quadG, headPool); beam.rotation.x = -Math.PI / 2; beam.scale.set(10, 44, 1); beam.position.set(0, .04, -24); scene.add(beam); // the dark patch where a car sits on the road: darkest between the wheels, soft at the edge
-  const under = canvasTex(128, 256, g => { g.shadowColor = '#fff'; g.shadowOffsetX = 400; g.fillStyle = '#fff'; for (const [b, i] of [[26, 24], [12, 22], [8, 26]]) { g.shadowBlur = b; g.fillRect(i - 400, i, 128 - i * 2, 256 - i * 2); } }); blobMat = new T.MeshBasicMaterial({ map: under, color: '#000000', opacity: .93, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
+ 
   // trees: painted leaves on crossed cards
   const pine = canvasTex(256, 512, g => { g.fillStyle = '#2b2118'; g.fillRect(123, 380, 10, 132); for (let y = 14; y < 470; y += 7) { const w = 6 + (y / 470) ** .9 * 112; for (let k = 0; k < 30; k++) { const s = R() < .5 ? -1 : 1, l = w * (.35 + R() * .65), v = 26 + R() * 40 + (s > 0 ? 14 : 0); g.strokeStyle = `rgb(${v * .75 | 0},${v * 1.25 | 0},${v * .7 | 0})`; g.lineWidth = 2 + R() * 2.5; g.beginPath(); g.moveTo(128, y); g.quadraticCurveTo(128 + s * l * .6, y + 4, 128 + s * l, y + 14 + R() * 22); g.stroke(); } } });
   const leafy = canvasTex(256, 256, g => { g.fillStyle = '#33261a'; g.fillRect(121, 150, 14, 106); for (let i = 0; i < 2600; i++) { const a = R() * 7, d = Math.sqrt(R()) * 100, x = 128 + Math.cos(a) * d, y = 104 + Math.sin(a) * d * .88, v = 46 + R() * 46 + (104 - y) * .22; g.fillStyle = `rgb(${v * .85 | 0},${v * 1.15 | 0},${v * .5 | 0})`; g.beginPath(); g.ellipse(x, y, 5 + R() * 4, 3 + R() * 3, R() * 3, 0, 7); g.fill(); } });
@@ -455,10 +455,24 @@ function finish(amount, s, inside) {
 }
 let PX = 1; function resize(w, h) { if (w === W && h === H) return; W = w; H = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * quality); PX = Math.max(1, renderer.getPixelRatio() * .8); renderer.setSize(w, h, false); const v = renderer.getDrawingBufferSize(new T.Vector2()); rt.setSize(v.x, v.y); half.setSize(v.x >> 2, v.y >> 2); half2.setSize(v.x >> 2, v.y >> 2); maskRT.setSize(v.x >> 1, v.y >> 1); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 
+// The menu only needs the paint of the cars. The road, the town and the sky take much longer to build, so that waits:
+// rouse() builds them, just before a run or in a quiet moment on the menu. Every function that needs the road calls it.
+let home = null;
 function init(canvas) {
+  if (!G.WebGLRenderingContext) throw new Error('no 3D graphics'); home = canvas;
+  miscMat = std('#ffffff', { vertexColors: true, metalness: .3, roughness: .5 }); glassMat = std('#05070a', { metalness: .9, roughness: .04, envMapIntensity: 1.2 }); glowMat = new T.MeshBasicMaterial({ vertexColors: true }); heroGlass = std('#05070a', { metalness: .9, roughness: .04, envMapIntensity: 1.2, transparent: true, opacity: .86 }); lensMat = std('#dfe6ee', { metalness: .2, roughness: .05, transparent: true, opacity: .35 });
+  const under = canvasTex(128, 256, g => { g.shadowColor = '#fff'; g.shadowOffsetX = 400; g.fillStyle = '#fff'; for (const [b, i] of [[26, 24], [12, 22], [8, 26]]) { g.shadowBlur = b; g.fillRect(i - 400, i, 128 - i * 2, 256 - i * 2); } }); blobMat = new T.MeshBasicMaterial({ map: under, color: '#000000', opacity: .93, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
+}
+function rouse() { if (!renderer && home) build(home); }
+// builds the road when the menu is showing and nobody has touched the screen for a moment. ok() says if the menu is showing
+function soon(ok) {
+  let touched = performance.now(); const note = () => { touched = performance.now(); }, kinds = ['pointerdown', 'pointermove', 'keydown', 'scroll']; for (const k of kinds) addEventListener(k, note, { capture: true, passive: true });
+  const end = () => { for (const k of kinds) removeEventListener(k, note, { capture: true }); };
+  const look = () => { if (renderer) return end(); if (!document.hidden && ok() && performance.now() - touched > 1500) { end(); try { rouse(); } catch (e) { console.warn('road', e); } return; } setTimeout(() => requestAnimationFrame(look), 400); }; look();
+}
+function build(canvas) {
   renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.setClearColor(0, 1); renderer.localClippingEnabled = true;
   scene = new T.Scene(); scene.fog = new T.Fog('#ffffff', 60, 500); cam = new T.PerspectiveCamera(60, 1, .12, 1200); hemi = new T.HemisphereLight('#ffffff', '#55554c', .6); sun = new T.DirectionalLight('#ffffff', 3); sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 26, bottom: -16, near: 1, far: 120 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; scene.add(hemi, sun, sun.target); sun.target.position.set(0, 0, -8);
-  miscMat = std('#ffffff', { vertexColors: true, metalness: .3, roughness: .5 }); glassMat = std('#05070a', { metalness: .9, roughness: .04, envMapIntensity: 1.2 }); glowMat = new T.MeshBasicMaterial({ vertexColors: true }); heroGlass = std('#05070a', { metalness: .9, roughness: .04, envMapIntensity: 1.2, transparent: true, opacity: .86 }); lensMat = std('#dfe6ee', { metalness: .2, roughness: .05, transparent: true, opacity: .35 });
   world(); makeCockpit(); setupPost(); sparks = cloud(260, true); smokes = cloud(300, false); const cm = std('#1b1d21', { metalness: .4 }); for (let i = 0; i < 26; i++) { const o = new T.Mesh(cube, cm); o.visible = false; scene.add(o); chips.push(o); }
   for (const x of [-.32, .32]) { const f = new T.Mesh(new T.ConeGeometry(.09, .8, 10).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color('#4aa0ff').multiplyScalar(2.5), transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); f.userData.x = x; f.visible = false; scene.add(f); flames.push(f); }
   setLook(TOON);
@@ -484,6 +498,7 @@ let slope = 0, damp = 0; const setDamp = w => { if (w === damp) return; damp = w
 }
 let stage, shown;
 function preview(canvas, back, color, skin, model) {
+  rouse();
   const w = canvas.clientWidth, h = canvas.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (!w || !h) return;
   if (!stage) { stage = new T.Scene(); stage.environment = scene.environment; const l = new T.DirectionalLight('#ffffff', 2.4); l.position.set(-4, 8, -3); stage.add(l, new T.HemisphereLight('#ffffff', '#667', .7)); }
   if (shown) stage.remove(shown); shown = car(color, skin, model); stage.add(shown); stage.background = new T.Color(back); const c = new T.PerspectiveCamera(24, w / h, .1, 100), d = Math.max(9.4, 14.5 / (w / h)); c.position.set(-d * .74, d * .26, -d * .62); c.lookAt(0, .5, 0);
@@ -531,6 +546,7 @@ const MARKS = 260; let marks, markN = 0, markAt = [null, null]; function tyreMar
 }
 let wake = 0, back2 = 0, player, playerKey = '', camx = 0, shakeT = 0, slow = 0, frames = 0; const seen = new Map();
 function draw(s, dt) {
+  rouse();
   tight = 1 - .72 * (s.close || 0); if (s.bend) BEND.set(s.bend); else BEND.fill(0);
   setTime(s.time || 'day', s.strip && s.strip.place === 'dune' ? .2 : 0); resize(innerWidth, innerHeight); const calm = s.calm, fast = Math.min(1, s.v / 78), nos = s.nos ? 1 : 0, near = s.close || 0, inside = s.view === 'driver' && !s.crash && !near, land = cam.aspect > 1;
   // if the phone struggles, draw slightly fewer dots
@@ -576,5 +592,5 @@ function draw(s, dt) {
 }
 // the look: cartoon (ink lines, steps of light, clean colours) or real
 function setLook(toon) { TOON = !!toon; for (const k in COMIC) Object.assign(TIMES[k], TIMES[k].real, toon ? COMIC[k] : {}); if (renderer) { const t = time || 'day'; time = ''; setTime(t); } }
-G.Scene3D = { bentAt, get gloom() { return gloom; }, car, setLook, setDamp, get toon() { return TOON; }, get hub() { const U = player && player.userData; if (!U || !U.hubs) return null; const h = [...U.hubs].sort((a, b) => b[2] - a[2])[0], l = U.size ? Math.max(0, U.size[2] / 2 - 2.35) : 0; return [Math.abs(h[0]), h[2] + l]; }, sizes: SIZE, ready: () => HERO.ready, get calls() { return renderer.info.render; }, get quality() { return quality; }, init, draw, setRoad, preview, setTime };
+G.Scene3D = { bentAt, get gloom() { return gloom; }, car, setLook, setDamp, get toon() { return TOON; }, get hub() { const U = player && player.userData; if (!U || !U.hubs) return null; const h = [...U.hubs].sort((a, b) => b[2] - a[2])[0], l = U.size ? Math.max(0, U.size[2] / 2 - 2.35) : 0; return [Math.abs(h[0]), h[2] + l]; }, sizes: SIZE, ready: () => HERO.ready, get calls() { return renderer.info.render; }, get quality() { return quality; }, init, wake: rouse, soon, draw, setRoad, preview, setTime };
 })(globalThis);

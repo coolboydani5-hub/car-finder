@@ -318,8 +318,10 @@ function pedals() {
 }
 
 // ---- menu
+const no3d = () => { flat = true; $('msg').textContent = '3D graphics could not start in this browser.'; $('go').disabled = true; };
+function road3d() { if (!flat) try { Scene3D.wake(); } catch (e) { console.warn('road', e); no3d(); } }
 async function start() {
-  two = $('mode').value === 'two'; paint = paintOf(); air = Weather.at('highway', daytime); gripK = Weather.grip(air); if (!flat) { Scene3D.setRoad(two); Scene3D.setDamp(air.rain ? 0 : air.wet); } if (show3d) Showroom.run(false); bottle = TANK[level('nos')]; boosting = false;
+  road3d(); two = $('mode').value === 'two'; paint = paintOf(); air = Weather.at('highway', daytime); gripK = Weather.grip(air); if (!flat) { Scene3D.setRoad(two); Scene3D.setDamp(air.rain ? 0 : air.wet); } if (show3d) Showroom.run(false); bottle = TANK[level('nos')]; boosting = false;
   try { await audio(); } catch { $('msg').textContent = 'Sound could not start, so the car cannot move in this browser.'; return; }
   const c = cfg(); red = c.red; reset();
   node({ set: c }); node({ reset: 1 }); node({ nos: 0, grip: level('tyres') * 1.1 - (1 - gripK) * 7, dens: Weather.power(air, c) }); node({ brake: 0, gas: 0 }); node({ slider: 0 }); node({ vol: $('mute').checked ? 0 : .6 }); node({ start: 1 }); node({ roll: 24 }); // a rolling start at about 55 mph
@@ -376,6 +378,6 @@ function frame(t) {
 { const lab = store('engine-lab'); if (lab) Units.use({ ...Units.SETS.uk, ...lab }); }
 $('pick').addEventListener('change', forecast); $('toon').checked = store('car-app-drag-toon') !== false; if (!flat) Scene3D.setLook($('toon').checked); $('toon').onchange = () => { store('car-app-drag-toon', $('toon').checked); Scene3D.setLook($('toon').checked); };
 try { if (!flat) { Showroom.init($('car')); show3d = true; Showroom.calm = $('calm').checked; } } catch (e) { console.warn('showroom', e); } $('calm').addEventListener('change', () => { Showroom.calm = $('calm').checked; }); document.addEventListener('visibilitychange', () => { if (show3d) Showroom.run(!document.hidden && state === 'menu' && !drag); });
-reset(); roadCard(); forecast(); showScene(); preview(); requestAnimationFrame(frame); if (!flat) Scene3D.ready()?.then(() => preview()); if (show3d) Showroom.run(true);
-window.run = { get chase() { return chase; }, event: kind => { run.forced = true; endChase(); chaseTurn = kind; chaseNext = 0; }, set stars(v) { stars = v; choices_(); }, get slide() { return slide_; }, get best() { return best; }, get traffic() { return traffic; }, get route() { return route; }, get pull() { return pull; }, skip: d => { dist = d; }, get dist() { return dist; }, get leg() { return leg; }, get garage() { return garage; }, get state() { return state; }, get me() { return me; }, get cars() { return cars; }, get score() { return score; }, get st() { return st; }, crash: v => crash(v || 40, 1), hit: () => { const c = cars.find(c => c.z > 5); c.x = me.x; c.z = 7; } };
+reset(); roadCard(); forecast(); showScene(); preview(); requestAnimationFrame(frame); if (!flat) Scene3D.ready()?.then(() => preview()); if (show3d) { Showroom.run(true); Scene3D.soon(() => state === 'menu' && !drag); }
+window.run = { reload, get chase() { return chase; }, event: kind => { run.forced = true; endChase(); chaseTurn = kind; chaseNext = 0; }, set stars(v) { stars = v; choices_(); }, get slide() { return slide_; }, get best() { return best; }, get traffic() { return traffic; }, get route() { return route; }, get pull() { return pull; }, skip: d => { dist = d; }, get dist() { return dist; }, get leg() { return leg; }, get garage() { return garage; }, get state() { return state; }, get me() { return me; }, get cars() { return cars; }, get score() { return score; }, get st() { return st; }, crash: v => crash(v || 40, 1), hit: () => { const c = cars.find(c => c.z > 5); c.x = me.x; c.z = 7; } };
 })();
