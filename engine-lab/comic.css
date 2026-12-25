@@ -1,0 +1,71 @@
+/* The comic look: ink lines, flat colour and hard shadows, on top of style.css. comic.js switches it on and off */
+:root[data-look="comic"]{--inkc:#0b0c12;--bw:2.5px;--drop:3px 3px 0 var(--inkc);--pick:#ffd21f;--pickink:#0b0c12;--lt:#dfe5ee;--mid:#b9c3d2;--dk:#7d899c;--hole:#20232d;--field:#fff;--edge:var(--inkc);
+--grain:none;--grainc:none;--grains:none;--dkgrain:none;--choseng:none;--sunk:none;--dots:radial-gradient(circle,#0b0c1238 0 27%,transparent 30%) 0 0/9px 9px;--metal:linear-gradient(115deg,var(--lt) 0 40%,#fff 40% 47%,var(--mid) 47%);
+--gloss:radial-gradient(ellipse 24% 13% at 40% 15%,#fff 96%,transparent),radial-gradient(circle at 42% 38%,#f0303a 0 56%,#b5121f 57%);--glossred:var(--gloss);--rod:linear-gradient(90deg,var(--dk) 0 20%,#fff 20% 50%,var(--mid) 50%);--ballshade:0 0 0 var(--bw) var(--inkc)}
+:root[data-look="comic"]:is([data-colour="yellow"],[data-colour="orange"]){--pick:#8fd0ff}
+:root[data-look="comic"][data-mode="dark"]{--page:#262b39;--pagetop:#262b39;--pageend:#262b39;--card:#353c4f;--field:#464f66;--line:#59627a;--soft:#d3d8e4;--track:#59627a;--off:#59627a}
+:root[data-look="comic"]{
+ & body{background:var(--pageend)}
+ & button{background-image:none!important}
+ & :is(.row button,.wide,.kinds button,.boxes button,.nums button,.pics button,.grid button,.chips button,.faces button,#colours button,#fonts button,.answers button,.opts button,.nav button,.feels button,.unitsets button,#more .moregrid button,#stages button,#stepNav button,#mine button,.saver button,#shifter.easy button,.pm button,.first button,.stick button,.lever .side button,#detail button,#recipe button,#swap,#seedBtn,#seedBack){border:var(--bw) solid var(--inkc);box-shadow:var(--drop)!important}
+ & :is(.row,.wide,.kinds,.boxes,.nums,.pics,.grid,.chips,.faces,.moregrid) button:active,& :is(.wide,.row button):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--inkc)!important}
+ & :is(select,.saver input,#card input){border:var(--bw) solid var(--inkc)}
+ & :is(.list,.card,figure,.dashwrap,table,.shot){border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ & #planSwap{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ & #yours{border:var(--bw) solid var(--inkc);border-bottom:0}& #plan{border-inline:var(--bw) solid var(--inkc)}& #fires,& #facts{border:var(--bw) solid var(--inkc);border-top:0;box-shadow:var(--drop)}
+ & body:not(.simple) #plan{border-top:var(--bw) solid var(--inkc)}& body.simple #plan{border-bottom:0}
+ & #facts:has(+#fires),& #plan:has(+#fires){border-bottom:0}
+ & .rng>button{border:var(--bw) solid var(--inkc);box-shadow:2px 2px 0 var(--inkc)!important}
+ /* chosen = one flat bright colour, always with dark words */
+ & :is(.kinds,.nums,.row,.chips,.answers,.moregrid,#stages,#shifter,.unitsets,#fonts,.opts) button[aria-pressed=true]:not(.pad,.gate *){background-color:var(--pick)!important;color:var(--pickink)!important;--ink:var(--pickink);--soft:#33302a}
+ & #shifter.gate button{background:none!important;color:#fff!important}& #shifter.gate .n{color:transparent!important}
+ & #start:not(.on){background-color:var(--pick)!important;color:var(--pickink);border-color:var(--inkc)}& #start.on{background-color:#d81a26;color:#fff}
+ & .list .wide:not(.ghost){background-color:var(--ink);color:var(--card);border-color:var(--inkc)}
+ & #build :is(.pics,.boxes,.grid) button[aria-pressed=true],& .list :is(.faces,.grid) button[aria-pressed=true],& #colours button[aria-pressed=true]{background-color:color-mix(in srgb,var(--pick) 28%,var(--card))!important;color:var(--ink);border-color:var(--inkc);box-shadow:0 0 0 2.5px var(--series),var(--drop)!important}
+ & #stages i{border:1.5px solid var(--inkc);background:#fff}& #stages u,& #stages [aria-pressed=true] u{background:var(--colour);border-radius:0}
+ & .seg{border:var(--bw) solid var(--inkc);box-shadow:none;background:var(--card)}& #detail{box-shadow:var(--drop)}& .seg button,& #detail button{border:0;box-shadow:none!important}
+ & .slide::before,& .seg:not(.slide) button[aria-pressed=true]{background:var(--pick)!important;box-shadow:0 0 0 2px var(--inkc)!important}& .seg button[aria-pressed=true]{color:var(--pickink)!important}
+ & .tick input{background:var(--card);border:var(--bw) solid var(--inkc)}& .tick input::after{left:2px;top:2px;width:25px;height:25px;background:var(--dk);border:2px solid var(--inkc)}& .tick input:checked{background:var(--pick)}& .tick input:checked::after{left:24px;background:#fff}
+ & input[type=range]::-webkit-slider-runnable-track{border:2px solid var(--inkc);height:16px;border-radius:8px;background:linear-gradient(var(--colour),var(--colour)) 0 0/calc(16px + (100% - 32px)*var(--v,.5)) 100% no-repeat,#fff;box-shadow:none}
+ & input[type=range]::-webkit-slider-thumb{border:var(--bw) solid var(--inkc);background:var(--pick);box-shadow:none}
+ /* colour block at the top */
+ & #tabs{border-bottom:var(--bw) solid var(--inkc)}& #tabs button{border:0}& #tabs button[aria-selected=true]{border:var(--bw) solid var(--inkc);box-shadow:none}
+ & .band{border-bottom:var(--bw) solid var(--inkc);background:var(--colour);isolation:isolate}
+ & .band::after{content:"";position:absolute;inset:0 0 0 45%;background:var(--dots);-webkit-mask:linear-gradient(100deg,transparent 20%,#000);mask:linear-gradient(100deg,transparent 20%,#000);pointer-events:none;z-index:-1}
+ & .stage{background:var(--dots),var(--colour);border-bottom:var(--bw) solid var(--inkc)}& .stage::before{content:"";position:absolute;inset:0;background:linear-gradient(200deg,var(--colour) 38%,transparent 88%)}
+ & body.side .stage::before{display:none}& body.side.centre3d #cv{background:var(--colour);border:var(--bw) solid var(--inkc)}& body.side .head{border-bottom:var(--bw) solid var(--inkc)}
+ & :is(#moreBtn,#viewBtn,#sideExit,#swap,#closeCard,#moreClose){background:#0b0c12!important;border:0;box-shadow:0 0 0 2px #fff!important}
+ & #camchip{border:var(--bw) solid var(--inkc)}& #toast,& #riderSay{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}& #toast{background:#fff;color:#0b0c12}
+ & #more{border-top:var(--bw) solid var(--inkc)}
+ & #stepNav{background:var(--pageend);border-top:var(--bw) solid var(--inkc);padding-top:12px}& .steps i,& #stepHead i{border:1.5px solid var(--inkc)}
+ & .main.wide,& #stepNav .go,& #stepBtn{background-color:var(--colour)!important;color:var(--oncolour)}
+ & .main.wide{box-shadow:var(--drop),0 0 0 8px var(--pageend),0 30px 0 8px var(--pageend)!important}
+ & .sym{background:color-mix(in srgb,var(--pick) 45%,var(--card));border:2px solid var(--inkc);stroke:var(--ink);padding:6px}
+ & #bfit{border:var(--bw) solid var(--inkc);border-left-width:10px;border-left-color:var(--ok)}& #bfit.weak{border-left-color:var(--bad)}
+ & .cyl{fill:#fff;stroke:#0b0c12}& .hot{stroke:#0b0c12}
+ /* the hold buttons */
+ & #holds button{background-color:var(--flat);border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}& #holds .step{--flat:#d81a26}& #holds .nos{--flat:#1f66e5}& #holds .push{--flat:#7c3fd0}& #holds [data-eco]{--flat:#1d7a45}& #holds button b{text-shadow:none}& #holds :is(.down,[data-eco][aria-pressed=true]){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--inkc)}
+ /* shift lights and battery */
+ & #lights{background:var(--metal);box-shadow:none;border-bottom:var(--bw) solid var(--inkc)}& #lights::before{background:var(--hole);box-shadow:0 0 0 2px var(--inkc)}
+ & #lights i{background:color-mix(in srgb,var(--c) 28%,#14161c);box-shadow:0 0 0 1.5px #000}& #lights i:is(.on,.flash){background:radial-gradient(circle at 36% 30%,#fff 0 17%,transparent 19%),var(--c);box-shadow:0 0 0 1.5px #000,0 0 0 3px #fff8}
+ & #batt,& #tempbar{background:var(--hole);border-bottom:2px solid var(--inkc)}& #batt .cells{box-shadow:0 0 0 2px #fff;background:#0b0c12}& #batt i::before{background:var(--cell)}& #batt .cells::after{background:#fff}
+ /* pedals */
+ & .plate{background:linear-gradient(105deg,var(--lt) 0 46%,#fff 46% 54%,var(--mid) 54%);box-shadow:none;border:var(--bw) solid var(--inkc)}
+ & #pedal .plate::before,& #brake .plate::before{background:repeating-linear-gradient(#0b0c12 0 9px,transparent 9px 21px);inset:14px 11px 20px}& #brake .plate::before{background:repeating-linear-gradient(#0b0c12 0 8px,transparent 8px 16px);inset:12px 11px 16px}
+ & #pedal .plate::after,& #brake .plate::after{background:var(--dk);border-top:2px solid var(--inkc);height:10px;box-shadow:none}
+ & .floor{background:#0b0c1240}& .track{border:2px solid var(--inkc);width:11px;background:#fff;box-shadow:none}& #fill{background:var(--colour);border-radius:0}& #bfill{background:#d81a26;border-radius:0}
+ & .mount{filter:none}& .mount stop{stop-color:#8794a9}& #htop stop{stop-color:var(--lt)}& #hin stop{stop-color:var(--hole)}& .mount path{stroke-width:1.6}
+ & .tube{background:var(--lt);box-shadow:0 0 0 1.6px var(--inkc)}& .coil{background:repeating-linear-gradient(100deg,#0b0c12 0 1.2px,#dfe5ee 1.2px 3px);box-shadow:none}& .nut{background:#8794a9;box-shadow:0 0 0 1.4px var(--inkc);filter:none}
+ & #steelarm stop{stop-color:var(--mid)}& .arm path{stroke-width:2.2}& .swing::after{display:none}
+ /* gear levers */
+ & .gate,& .deck,& #shifter .lv{background:var(--metal)!important;border:var(--bw) solid var(--inkc);box-shadow:var(--drop)!important}& .slots path{filter:none}& .slots .lip,& .slots .top{stroke:var(--inkc);stroke-opacity:1;stroke-width:33;transform:none}& .slots .hole,& .slots .wall{stroke:var(--hole);transform:none}
+ & .slot,& .lv u,& .sel::before{background:var(--hole);box-shadow:0 0 0 2px var(--inkc)}& .boot{background:#3b4253;box-shadow:0 0 0 2px var(--inkc)}& .rod,& .lv i{box-shadow:0 0 0 2px var(--inkc)}& .lv i::after{background:#3b4253;box-shadow:0 0 0 2px var(--inkc)}
+ & #shifter .lv[aria-pressed=true] span{background:var(--pick);border-radius:4px;margin:0 4px}& #shifter .lv{color:#0b0c12!important}
+ & .ball,& .knob{color:#fff;text-shadow:none;font-size:21px}
+ & .sel{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}& .sel::after{background:radial-gradient(ellipse 22% 14% at 30% 26%,#fff 96%,transparent),linear-gradient(#f0303a 58%,#b5121f 58%);box-shadow:0 0 0 var(--bw) var(--inkc)}& #shifter .sel button[aria-pressed=true]{background:var(--pick)!important}
+ & .modes{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}& #shifter .modes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--inkc)}& .modes button{border-radius:9px}
+ & #blade stop{stop-color:#d3dbe7}& .bladeg path[fill="url(#brush)"],& .drop,& .rimlight{display:none}& .edge{stroke:var(--inkc);stroke-width:3}& .edge2{stroke:#fff;stroke-width:3;opacity:1}& .rim,& .spoke{stroke:var(--inkc)}& .rim{stroke:#2a2f3d}&[data-mode=dark] :is(.rim,.spoke){stroke:#8794a9}&[data-mode=dark] .stitch{stroke:#0b0c12}& #hub stop,& #arm stop{stop-color:#3b4253}& .hub{stroke:var(--inkc);stroke-width:2.5}& .cut{stroke:var(--inkc)}
+ & #recipe{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ & figure text,& .bezel{font-weight:600}
+}
+@media(max-width:350px){:root[data-look="comic"]{--bw:2px;--drop:2px 2px 0 var(--inkc)}}

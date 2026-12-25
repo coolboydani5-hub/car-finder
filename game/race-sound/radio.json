@@ -1,0 +1,104 @@
+{
+ "stations": [
+  {
+   "id": "rock",
+   "name": "Redline Rock",
+   "style": "Fast, heavy guitars",
+   "songs": [
+    {
+     "file": "exhilarate.mp3",
+     "title": "Exhilarate",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300028",
+     "changed": "Shortened for this game"
+    },
+    {
+     "file": "ready-aim-fire.mp3",
+     "title": "Ready Aim Fire",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500002",
+     "changed": "Shortened for this game"
+    }
+   ]
+  },
+  {
+   "id": "bass",
+   "name": "Bassline",
+   "style": "Fast electronic",
+   "songs": [
+    {
+     "file": "furious-freak.mp3",
+     "title": "Furious Freak",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600021",
+     "changed": "Shortened for this game"
+    },
+    {
+     "file": "cyborg-ninja.mp3",
+     "title": "Cyborg Ninja",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600008",
+     "changed": "Shortened for this game"
+    }
+   ]
+  },
+  {
+   "id": "night",
+   "name": "Night Drive",
+   "style": "80s synths",
+   "songs": [
+    {
+     "file": "neon-laser-horizon.mp3",
+     "title": "Neon Laser Horizon",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000023",
+     "changed": "Shortened for this game"
+    },
+    {
+     "file": "laser-groove.mp3",
+     "title": "Laser Groove",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700017",
+     "changed": "Shortened for this game"
+    }
+   ]
+  },
+  {
+   "id": "block",
+   "name": "Block Radio",
+   "style": "Big beats",
+   "songs": [
+    {
+     "file": "basic-implosion.mp3",
+     "title": "Basic Implosion",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600032",
+     "changed": "Shortened for this game"
+    },
+    {
+     "file": "rocket-power.mp3",
+     "title": "Rocket Power",
+     "by": "Kevin MacLeod (incompetech.com)",
+     "licence": "CC BY 4.0",
+     "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+     "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600038",
+     "changed": "Shortened for this game"
+    }
+   ]
+  }
+ ]
+}

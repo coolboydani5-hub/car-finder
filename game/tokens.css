@@ -1,0 +1,19 @@
+/* Flat look: clean and easy to read. Load colour.js in the head. */
+@font-face{font-family:"Figtree";font-weight:400;font-display:swap;src:url(fonts/figtree-400.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:600;font-display:swap;src:url(fonts/figtree-600.woff2) format("woff2")}
+@font-face{font-family:"Figtree";font-weight:800;font-display:swap;src:url(fonts/figtree-800.woff2) format("woff2")}
+@font-face{font-family:"Atkinson";font-weight:400;font-display:swap;src:url(fonts/ahn-400.woff2) format("woff2")}
+@font-face{font-family:"Atkinson";font-weight:600;font-display:swap;src:url(fonts/ahn-600.woff2) format("woff2")}
+@font-face{font-family:"Atkinson";font-weight:800;font-display:swap;src:url(fonts/ahn-800.woff2) format("woff2")}
+@font-face{font-family:"Lexend";font-weight:400;font-display:swap;src:url(fonts/lexend-400.woff2) format("woff2")}
+@font-face{font-family:"Lexend";font-weight:600;font-display:swap;src:url(fonts/lexend-600.woff2) format("woff2")}
+@font-face{font-family:"Lexend";font-weight:800;font-display:swap;src:url(fonts/lexend-800.woff2) format("woff2")}
+:root{color-scheme:light;
+--page:#f2f3f6;--card:#fff;--ink:#1a1814;--soft:#5a554a;--line:#e0e3e9;
+--colour:#1d4ed8;--oncolour:#fff;
+--chosen:#1a1814;--onchosen:#fff;
+--ok:#14693f;--warn:#c98f2e;--bad:#b3261e;
+--radius:20px;--text:"Figtree",system-ui,sans-serif}
+:root[data-colour="yellow"]{--colour:#f7c600;--oncolour:#1a1814}
+
+:root[data-font="clear"]{--text:"Atkinson",system-ui,sans-serif}:root[data-font="lexend"]{--text:"Lexend",system-ui,sans-serif}

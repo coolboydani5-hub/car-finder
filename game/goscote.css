@@ -1,0 +1,112 @@
+/* New Goscote: the cartoon look of the drag race. Thick ink lines, flat colours, hard shadows. Each area has its own title font. Everything else stays in the clear text font */
+@font-face{font-family:"Bangers";font-display:swap;src:url(fonts/Bangers-Regular.ttf)}
+@font-face{font-family:"Knewave";font-display:swap;src:url(fonts/Knewave-Regular.ttf)}
+@font-face{font-family:"Racing Sans One";font-display:swap;src:url(fonts/RacingSansOne-Regular.ttf)}
+@font-face{font-family:"Saira Stencil One";font-display:swap;src:url(fonts/SairaStencilOne-Regular.ttf)}
+@font-face{font-family:"Rye";font-display:swap;src:url(fonts/Rye-Regular.ttf)}
+@font-face{font-family:"Reem Kufi";font-display:swap;src:url(fonts/ReemKufi.ttf)}
+@font-face{font-family:"Black Ops One";font-display:swap;src:url(fonts/BlackOpsOne-Regular.ttf)}
+:root,:root[data-mode=dark]{--inkline:#17131f;--page:#ffe9b8;--dot:#ffdc93;--card:#fffaf0;--ink:#17131f;--soft:#544c63;--line:#e4d8c0;--field:#f6ecd8;--control:#17131f;--chosen:#17131f;--onchosen:#fff;--radius:16px;--shade:4px 4px 0 #17131f;--colour:#ff4d2e;--oncolour:#17131f;--bad:#b3261e;color-scheme:light}
+:root[data-mode=dark]{--page:#1b1636;--dot:#251e49;--card:#2d2654;--ink:#fff8ea;--soft:#cdc4e6;--line:#4a4180;--field:#3a3268;--control:#0b0816;--chosen:#ffc917;--onchosen:#17131f;--inkline:#0b0816;--shade:4px 4px 0 #0b0816;color-scheme:dark}
+body{--head:"Bangers";--accent:#19a5b8;--hs:32px}body[data-area=story]{--head:"Bangers";--accent:#ff6fae}body[data-area=strip]{--head:"Racing Sans One";--accent:#ff4d2e;--hs:30px}body[data-area=league]{--head:"Knewave";--accent:#8d5cf0;--hs:28px}body[data-area=garage]{--head:"Saira Stencil One";--accent:#ffc917;--hs:26px}
+body[data-area=wonder]{--accent:#2fa765}body[data-area=wonder][data-place=farm]{--head:"Rye";--hs:27px}body[data-area=wonder][data-place=sand]{--head:"Reem Kufi";--hs:32px;--accent:#e8902a}body[data-area=wonder][data-place=steel]{--head:"Black Ops One";--hs:26px;--accent:#5f8fb8}
+#menu{background:radial-gradient(circle,var(--dot) 22%,#0000 24%) 0 0/14px 14px,var(--page);gap:18px;-webkit-overflow-scrolling:touch}
+#menu .card,#friendbox .card{border:3px solid var(--inkline);box-shadow:var(--shade)}
+#menu .card h2,#friendbox h1,#friendbox h2{font-family:var(--head),var(--text);font-weight:400;font-size:var(--hs);line-height:1.12;letter-spacing:.01em}
+#menu>.card>h2:first-of-type,#citymap .place h2{color:var(--ink)}
+/* the top: the car in 3D */
+#menu header#show{position:relative;padding:0;background:#2a1766;border-bottom:4px solid var(--inkline);height:clamp(350px,56vh,500px);overflow:hidden}
+#show #car{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+.hudtop{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#show h1{font:400 38px/.95 "Bangers",var(--text);color:#ffc917;letter-spacing:.02em;-webkit-text-stroke:7px #17131f;paint-order:stroke fill;filter:drop-shadow(3px 3px 0 #17131f)}#show h1 small{display:block;font:800 14px/1 var(--text);letter-spacing:0;color:#fff;-webkit-text-stroke:4px #17131f;margin-bottom:3px}
+#cash,#fuel,#lvl{background:#17131f;color:#fff;border:0;border-radius:12px;font:700 15px var(--text);box-shadow:0 0 0 2px #fff3}
+#cash{padding:9px 12px;color:#7dff8a;white-space:nowrap}
+.gauges{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 78px);display:flex;gap:8px;pointer-events:none}
+#lvl{flex:0 0 96px;padding:7px 10px 9px}#lvl .bar{height:7px;margin-top:4px;background:#ffffff30}#lvl .bar i{background:#ffc917}
+#fuel{flex:1;min-width:0;max-width:300px;pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;touch-action:manipulation}#fuel svg{width:22px;flex:none;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#fpips{flex:1;display:flex;gap:3px}#fpips i{flex:1;height:16px;border-radius:3px;background:#ffffff2e;transform:skewX(-12deg)}#fpips i.on{background:#3dff95}#fuel.low #fpips i.on{background:#ff5a45}#fnum{min-width:18px;text-align:right}
+#ftip{position:absolute;z-index:2;left:16px;right:16px;max-width:404px;top:calc(env(safe-area-inset-top) + 130px);background:#fff8ea;color:#17131f;border:3px solid #17131f;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:600}
+#carname{position:absolute;left:16px;bottom:68px;color:#fff;pointer-events:none;text-shadow:0 2px 0 #17131f,0 0 6px #17131f}#carname b{display:block;font:400 26px/1.1 "Bangers",var(--text);letter-spacing:.02em}#carname small{font-size:14px;font-weight:600}
+.places{position:absolute;left:16px;right:16px;bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:488px;margin:auto}.places button{min-height:44px;padding:0 4px;font-size:15px;background:#fff8ea;color:#17131f;border:3px solid #17131f;border-radius:12px;touch-action:manipulation}.places button[aria-pressed=true]{background:#ffc917}
+#msg{text-align:center;font-size:15px;margin:-4px 0 -6px}
+/* where to go: six panels */
+#menu .modes{display:grid;grid-template-columns:repeat(3,1fr)!important;gap:10px;margin:0}
+.modes button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:116px;padding:10px;text-align:left;color:#17131f;border:3px solid var(--inkline);border-radius:14px;box-shadow:var(--shade);background:linear-gradient(160deg,#ffffff70 0 34%,#0000 34.5%),var(--t);touch-action:manipulation;overflow:hidden}
+.modes button svg{position:absolute;right:8px;top:8px;width:38px;height:38px;fill:#fff;stroke:#17131f;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.modes button b{font:400 19px/1.05 var(--f),var(--text)}.modes button small{font-size:14px;line-height:1.15;font-weight:600;margin-top:3px}
+[data-race=map]{--t:#35bfd0;--f:"Bangers"}[data-race=story]{--t:#ff8cbd;--f:"Bangers"}[data-race=strip]{--t:#ff7a57;--f:"Racing Sans One"}[data-race=league]{--t:#b18cff;--f:"Knewave"}[data-race=wonder]{--t:#5fc98a;--f:"Rye"}[data-race=garage]{--t:#ffc917;--f:"Saira Stencil One"}
+[data-race=map] b,[data-race=story] b{font-size:23px!important}[data-race=wonder] b,[data-race=garage] b{font-size:17px!important}
+.modes button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px;box-shadow:none;translate:2px 2px}
+/* buttons in the cards */
+#menu .card button,#friendbox button,#over button,#menu>button{border:3px solid var(--inkline);border-radius:12px}
+#menu .card .plainrow,#menu .card .event,#menu .pin,#friendbox #fold .open{border:0;border-radius:0}#menu .card .event{border-top:2px solid var(--line)}
+#menu .chips button{background:var(--field)}#menu .chips button[aria-pressed=true]{background:var(--chosen);color:var(--onchosen);box-shadow:none;border-color:var(--inkline)}
+#go,#menu .card #gbuy,#over #again,#over #next,#frace,#fpick{background:#ff4d2e!important;color:#17131f!important;box-shadow:var(--shade)!important;border:3px solid var(--inkline)!important}
+#go{min-height:66px;padding:6px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}#go b{font:400 30px/1 "Bangers",var(--text);letter-spacing:.02em}#go small{font-size:14px;font-weight:700}#go[hidden]{display:none}#go:disabled{background:var(--field)!important;color:var(--ink)!important}
+#go{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:3}
+select{border:3px solid var(--inkline);background-color:var(--field)}
+.bubble{border:3px solid var(--inkline)}.bubble::before{border-width:0 0 3px 3px}
+#menu .face:not(.none),#talk .face:not(.none){border:0}
+.bar{height:12px;border:2px solid var(--inkline)}#lvl .bar{border:0}.bar i{background:var(--accent)}
+#srules .ok i,#srules .no i{border:0}
+.zoom button{border:3px solid var(--inkline)!important}.pin i::before{border-color:#17131f!important}.event.wonder span{background:#2fa765;color:#17131f}
+/* wonder league */
+#wonder h3,#gitems h3{font-size:17px;margin:14px 0 8px}#wonder p{margin:0 0 8px;font-size:16px;line-height:1.4}#wonder .facts{padding:0}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:12px 0}.versus>div{min-width:0;height:100%;border:3px solid var(--inkline);border-radius:12px;padding:10px;background:#bfe9ff;color:#17131f}.versus>div:last-child{background:#ffc9b8;text-align:right}.versus i{font:400 30px/1 "Bangers",var(--text);color:#ff4d2e;-webkit-text-stroke:5px var(--inkline);paint-order:stroke fill}.versus small,.versus span{display:block;font-size:14px;font-weight:600;line-height:1.25}.versus b{display:block;font-size:18px;line-height:1.15;margin:2px 0}
+#wlist,.parts{display:grid;grid-template-columns:1fr 1fr;gap:8px}#menu .card :is(#wlist,.parts) button{min-height:64px;padding:8px 10px;text-align:left;background:var(--field)}:is(#wlist,.parts) b{display:block;font-size:16px;line-height:1.15}:is(#wlist,.parts) small{display:block;font-size:14px;font-weight:600;color:var(--soft);line-height:1.2;margin-top:2px}#menu .card :is(#wlist,.parts) button[aria-pressed=true]{background:#ffc917;color:#17131f}:is(#wlist,.parts) [aria-pressed=true] small{color:#17131f}
+#wabout{margin-top:10px!important}#wprize{font-weight:800;color:var(--ink)!important;font-size:17px!important}
+/* my garage */
+.gpick{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;text-align:center}.gpick b{display:block;font:400 28px/1.1 "Saira Stencil One",var(--text)}.gpick small{font-size:14px;color:var(--soft);font-weight:600}#menu .card .gpick button{width:52px;height:52px;padding:0;background:#ffc917;display:grid;place-items:center}.gpick svg{width:26px;fill:none;stroke:#17131f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#gtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#gtabs button{min-height:46px;font-size:16px;background:var(--field);padding:0 4px}#menu #gtabs button[aria-pressed=true]{background:var(--chosen);color:var(--onchosen)}
+.dots{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}#menu .card .dots button{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,#ffffff90 0 13%,#0000 14%),var(--c)}#menu .card .dots .auto{background:linear-gradient(135deg,#fff 48%,#17131f 48% 54%,#fff 54%)}#menu .dots button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
+#menu .num{display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr 1fr;gap:8px;align-items:center;text-align:center}#menu .num>b{font:400 40px/1 "Racing Sans One",var(--text)}#menu .num button{min-height:52px;background:var(--field);padding:0;font-size:17px}#gitems .wide{width:100%;min-height:50px;margin-top:10px;background:var(--field);font-size:16px}
+#gitems .up{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:2px solid var(--line)}#gitems .up:first-child{border-top:0}#gitems .up b{display:block;font-size:17px}#gitems .up small{display:block;font-size:14px;color:var(--soft);line-height:1.3}#menu .up button{min-height:50px;padding:0 12px;font-size:15px;background:#ffc917;color:#17131f;white-space:nowrap}
+#gsay{padding:10px 0 0;margin:0}#gsay:empty{display:none}#menu #gbuy{width:100%;min-height:56px;margin-top:10px;font-size:18px}
+.test{font-size:15px}#menu>.test{background:var(--card);border:3px solid var(--inkline);border-radius:14px;padding:6px 14px}
+/* the result */
+#over .sheet{border:4px solid #17131f;box-shadow:6px 6px 0 #17131f}#over .score{background:radial-gradient(circle,#0000001c 22%,#0000 24%) 0 0/12px 12px,var(--win,#8d5cf0)!important;color:#17131f!important}#over .score.won{--win:#ffc917}#result{font:400 44px/1 "Bangers",var(--text)!important;letter-spacing:.02em;color:#fff;-webkit-text-stroke:7px #17131f;paint-order:stroke fill}#final{font-family:"Racing Sans One",var(--text);font-weight:400}
+.bank{display:grid!important;grid-template-columns:1.35fr 1.1fr .9fr;gap:8px}.bank>div{display:block!important;border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}.bank span{display:block;font-size:14px;line-height:1.2}.bank b{display:block;font-size:20px!important;white-space:nowrap}#levelup{margin:8px 0;padding:8px 12px;border:3px solid var(--inkline);border-radius:12px;background:#7dff8a;color:#17131f;font-weight:800;font-size:16px}
+/* in the race */
+#say b{font:400 44px/1.05 "Bangers",var(--text);letter-spacing:.02em;color:#ffe15a;-webkit-text-stroke:7px #17131f;paint-order:stroke fill;text-shadow:3px 4px 0 #17131f}#say span{-webkit-text-stroke:4px #17131f;paint-order:stroke fill;font-weight:700}#say.num b{font-size:118px}
+body[data-place=farm] #say b{font-family:"Rye"}body[data-place=street] #say b{font-family:"Knewave"}
+#pit .bubble{border:3px solid #17131f;box-shadow:var(--shade)}#skip,#viewbtn,#stop,#radiobtn{border:2.500px solid #17131f}
+#track,#meter{border:2.500px solid #17131f;background:#17131fe6}.torch #tree{display:none}
+@media (max-width:359px){#show h1{font-size:31px}.modes button b{font-size:16px!important}[data-race=map] b,[data-race=story] b{font-size:20px!important}.modes button{padding:8px;min-height:110px}#cash{font-size:14px;padding:9px 8px}.dots{grid-template-columns:repeat(6,1fr)}#lvl{flex-basis:88px}.places button{font-size:14px}.bank b{font-size:17px!important}.bank>div{padding:6px 7px}}
+@media (max-height:640px){#say.num b{font-size:84px}#say b{font-size:34px}}
+@media (orientation:portrait) and (max-height:640px){#levelup{padding:4px 10px;font-size:15px;margin:4px 0}#over .score{padding:8px 14px}#result{font-size:34px!important}}
+@media (orientation:landscape) and (max-height:560px){#menu{padding-left:calc(46vw + env(safe-area-inset-left))}#menu header#show{position:fixed;left:0;top:0;bottom:0;width:calc(46vw + env(safe-area-inset-left));height:auto;border-bottom:0;border-right:4px solid var(--inkline)}#menu .hudtop,#menu .gauges,#menu .places,#carname{left:calc(env(safe-area-inset-left) + 12px)}#menu>*{width:calc(100% - 24px)}#msg{padding-top:12px}#show h1{font-size:28px}.gauges{top:calc(env(safe-area-inset-top) + 62px)}#ftip{top:calc(env(safe-area-inset-top) + 112px)}.modes button{min-height:92px}.modes button b{font-size:16px!important}#say.num b{font-size:80px}#result{font-size:32px!important}.bank{margin:4px 0!important}.bank>div{padding:4px 8px}.bank b{font-size:17px!important}}
+/* room for the picture above the words, and plain map pins */
+.modes button{padding-top:50px}#menu .card .pin,#menu .card .plainrow{border:0;border-radius:0;box-shadow:none}
+@media (max-width:359px){.modes button{padding-top:48px}}
+/* my garage: the car stays in view while you choose */
+@media (orientation:portrait){body[data-area=garage] #menu header#show{position:sticky;top:calc(-1*clamp(120px,20vh,170px));z-index:4;height:clamp(330px,50vh,440px)}body[data-area=garage] #carname{display:none}body[data-area=garage] #show #car{top:24px}}
+.span path{fill:none;stroke:#8c2a1a;stroke-width:15}.span path:nth-child(2){stroke:#e8573c;stroke-width:10}.span path:nth-child(3){stroke:#8c2a1a;stroke-width:9}
+/* the buttons of the result are always in view. The numbers above them scroll if the phone is small */
+#over{overflow:hidden}#over .sheet{max-height:100%}#over .rest{overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;padding-bottom:0}.acts{position:sticky;bottom:0;margin:0 -12px;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:var(--card);border-top:2px solid var(--line)}
+@media (orientation:portrait){#over .sheet{display:flex;flex-direction:column}#over .score{flex:none;padding:14px 16px 12px}}
+.ends{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px}#menu .card .ends button{min-height:48px;background:var(--field);font-size:16px;padding:0 4px}#menu .card .ends button[aria-pressed=true]{background:#ffc917;color:#17131f}
+.size{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center;font-size:17px;font-weight:700}.size p{margin:0}#menu .card .size button{min-height:52px;padding:0;background:var(--field);font-size:24px}#menu .size button:disabled{opacity:.4}
+.slide{display:block;margin-top:14px;font-size:17px;font-weight:700}.slide input{display:block;width:100%;height:44px;margin:0;touch-action:pan-y;accent-color:#ff4d2e}.slide small{display:block;font-size:14px;font-weight:600;color:var(--soft);margin-top:-4px}
+/* my road: chapters and goals */
+#career{padding:0}#career summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:14px 16px;cursor:pointer;list-style:none}#career summary::-webkit-details-marker{display:none}#career summary>span:first-child{display:grid}#career summary small{color:var(--soft);font-size:14px;font-weight:600}#ctitle{font-size:22px;font-weight:800;line-height:1.2}#ccount{font-weight:800;font-size:16px;background:var(--gold,#ffc917);color:#17131f;border:2px solid var(--inkline);border-radius:12px;padding:5px 11px;white-space:nowrap}#career summary .bar,#career summary #cnow{grid-column:1/-1}#cnow::after{content:" Tap to see all goals.";color:var(--ink)}#career[open] #cnow{display:none}
+#career>p{margin:0 16px 12px}#cgoals{list-style:none;margin:0;padding:0 16px 12px;display:grid;gap:8px}#cgoals button{width:100%;min-height:0;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;text-align:left;padding:11px 14px;font-size:16px;font-weight:700;line-height:1.3;background:var(--field);color:var(--ink);opacity:1;box-shadow:none}#cgoals small{font-weight:800;font-size:14px;white-space:nowrap}#cgoals .bar{grid-column:1/-1;height:8px}#cgoals .done{background:color-mix(in srgb,#17a35a 24%,var(--card))}#cgoals .done .bar{display:none}
+.modes .shut{filter:grayscale(.85)}.event.shut{opacity:.65}
+/* the weather card */
+#weather h2{margin:0 0 10px}#weather dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}#weather dl div{background:var(--field);border-radius:12px;padding:9px 10px;min-width:0}#weather dt{font-size:14px;color:var(--soft);line-height:1.2}#weather dd{margin:2px 0 0;font-size:19px;font-weight:800;line-height:1.2}#weather .does dl,#weather .does div{border:2px solid transparent}#weather .does{align-items:stretch}#weather .does .up{border-color:#17a35a}#weather .does .down{border-color:#e0451f}
+#weather[data-sky=wet]{border-top:8px solid #2f8fe0}#weather[data-sky=cold]{border-top:8px solid #9adcf5}#weather[data-sky=hot]{border-top:8px solid #ff7a1e}#wsay{margin:10px 0 0}
+/* goals on the result screen */
+#chapter{margin:0;padding:14px 16px;border:3px solid var(--inkline);border-radius:16px;background:#ffc917;color:#17131f;display:grid;gap:4px;font-size:15px;line-height:1.4}#chapter[hidden],#goalsay[hidden]{display:none}#chapter b{font-family:"Bangers",sans-serif;font-weight:400;font-size:28px;line-height:1.1;letter-spacing:.02em}#goalsay{display:grid;gap:8px}#goalsay p{margin:0;display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:15px;text-align:left}#goalsay .bar{grid-column:1/-1;height:8px}
+#career summary::after{display:none}#respect{margin:0 16px 16px;padding-top:14px;border-top:2px solid var(--line)}
+/* the Traffic run in the same style */
+body[data-area=traffic]{--head:"Racing Sans One";--accent:#2f8fe0;--hs:30px}body[data-area=traffic] #todrag{background:linear-gradient(160deg,#ffffff70 0 34%,#0000 34.5%),#ff7a57;color:#17131f;border:3px solid var(--inkline);box-shadow:var(--shade);min-height:74px}body[data-area=traffic] #todrag b{font:400 26px/1.05 "Racing Sans One",var(--text)}body[data-area=traffic] #todrag small{color:#17131f}
+body[data-area=traffic] #fuel{min-height:0}#weather .two2{grid-template-columns:1fr 1fr}#nextpart{margin:8px 0;font-size:15px;font-weight:600}body[data-area=traffic] #over .score h1{font:400 40px/1 "Bangers",var(--text)}body[data-area=traffic] #bestline{font-weight:700}
+body[data-area=traffic] :is(#pause,#viewbtn){border:2.5px solid #17131f}body[data-area=traffic] #banner b{font:400 40px/1.05 "Bangers",var(--text);letter-spacing:.02em;color:#ffe15a;-webkit-text-stroke:7px #17131f;paint-order:stroke fill;text-shadow:3px 4px 0 #17131f}body[data-area=traffic] #banner{-webkit-text-stroke:4px #17131f;paint-order:stroke fill;font-weight:700}body[data-area=traffic] #pop{font:400 32px/1.1 "Bangers",var(--text);-webkit-text-stroke:6px #17131f;paint-order:stroke fill;letter-spacing:.02em}
+body[data-area=traffic] :is(#left,#right,#nitro,#one){border:3px solid #17131f;box-shadow:0 5px 0 #17131f}body[data-area=traffic] #one{background:#ffc917;color:#17131f}body[data-area=traffic] :is(#left,#right){background:#fff8ea;color:#17131f}body[data-area=traffic] :is(#left,#right,#nitro).on{background:#ffc917;color:#17131f;transform:translateY(4px);box-shadow:0 1px 0 #17131f}
+body[data-area=traffic] #garage :is(.item,.row) button{background:#ffc917;color:#17131f;box-shadow:none}
+body[data-area=traffic] #go,body[data-area=traffic] #resume{font:400 30px/1 "Bangers",var(--text);letter-spacing:.02em}
+#weather dl{padding:0}#weather dd{text-align:left}
+@media (orientation:landscape) and (max-height:560px){#over .sheet{grid-template-rows:minmax(0,1fr);height:100%}body[data-area=traffic] #over .acts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}body[data-area=traffic] #over .acts .two{margin:0}}
+#over #chapter,#over #goalsay{margin:0 0 12px}#over #levelup{margin:0 0 12px}
+/* the stars in the menu */
+.starrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:72%}#menu .card .starrow button{height:48px;padding:0;background:var(--field);display:grid;place-items:center}.starrow svg{width:28px;height:28px;fill:#fff0;stroke:var(--soft);stroke-width:2;stroke-linejoin:round}.starrow .on svg{fill:#ffc917;stroke:#17131f}#menu .card .starrow .on{background:#fff8ea}
+.said{margin:0;padding:0 0 10px;font-size:15px;line-height:1.35;color:var(--soft);font-weight:600}.stars_{letter-spacing:.06em;white-space:nowrap}
+#over .score .stars_{margin-top:8px;font-size:22px;line-height:1;color:#fff;-webkit-text-stroke:4px #17131f;paint-order:stroke fill}

@@ -1,0 +1,11 @@
+/* Race sound: the radio card in the menu, and the station button in the race */
+.soundcard{padding:16px}.soundcard h2{font-size:20px;font-weight:800;margin-bottom:10px}
+.stations{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stations button{min-height:68px;padding:10px 12px;border-radius:12px;background:var(--page);color:var(--ink);text-align:left;touch-action:manipulation}
+.stations b{display:block;font-size:17px;line-height:1.2}.stations small{display:block;font-size:14px;font-weight:400;line-height:1.3;margin-top:2px}
+.stations button[aria-pressed=true]{background:var(--chosen);color:var(--onchosen)}
+.playing{margin:10px 0 4px;font-size:15px;color:var(--soft);min-height:1.45em}
+.part{display:grid;grid-template-columns:7.2em 1fr auto;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line);font-weight:600}
+.part input[type=range]{width:100%;height:44px;min-width:0;touch-action:pan-y}.part input[type=range]:disabled{opacity:.35}
+.soundcard details{border-top:1px solid var(--line)}.soundcard details p{font-size:15px;user-select:text}.soundcard a{color:inherit}
+#radiobtn{pointer-events:auto;height:40px;padding:0 16px;border-radius:99px;font:600 14px var(--text);touch-action:manipulation}

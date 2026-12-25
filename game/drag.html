@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>New Goscote drag race</title>
+<meta name="claude:search" content="A 3D drag racing game for a phone, played upright or sideways. Warm the tyres, leave on the green light, and change gear at the right moment to beat a rival over an eighth mile, 1,000 feet, a quarter or a half mile, or join the street league at secret places. You race an engine you built, and a friend's engine can be the rival.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1d4ed8">
+<script src="colour.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="drag.css">
+<link rel="stylesheet" href="race-sound.css">
+<link rel="stylesheet" href="goscote.css">
+<link rel="stylesheet" href="motion.css">
+</head>
+<body class="racing idle">
+<canvas id="road" aria-label="Drag strip with two cars"></canvas>
+<div id="hud"><div class="top"><button id="viewbtn">View</button><button id="stop" class="pausebtn">Stop</button></div></div>
+<div id="track" aria-hidden="true"><span id="tname1">You</span><div><i id="t1"></i></div><span id="tname2">Rival</span><div><i id="t2"></i></div></div>
+<div id="tree" aria-hidden="true"><i class="amber"></i><i class="amber"></i><i class="amber"></i><i class="green"></i><i class="red"></i></div>
+<div id="meter" aria-hidden="true" hidden><span id="mname"></span><div><i id="mfill"></i></div><b id="mtime"></b></div>
+<div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="pit" role="status" hidden><div id="pface" class="face"></div><div class="bubble"><b id="pname"></b><p id="ptext"></p></div></div>
+<div id="say" role="status"><b></b><span></span></div>
+<canvas id="dash" role="img" aria-label="Dashboard: revs, gear, speed, race time and distance"></canvas>
+<div id="two">
+  <button id="up" class="big"><b>Go</b><small>On the green light</small></button>
+  <div id="shift" hidden></div>
+  <button id="brake" class="pedal" hidden><i></i><span>Brake</span></button>
+  <button id="nitro">NOS</button>
+  <button id="gas" class="pedal"><i></i><span>Gas</span></button>
+</div>
+<div id="call" role="status" hidden><div id="cface" class="face"></div><p><b id="cname"></b><span id="ctext"></span></p></div>
+<button id="skip" hidden>Next</button>
+<div id="menu" role="dialog" aria-label="Drag race">
+  <header id="show">
+    <canvas id="car" role="img" aria-label="Your car in 3D. Drag to turn it. Pinch to zoom."></canvas>
+    <div class="hudtop"><h1><small>Drag race</small>New Goscote</h1><span id="cash"><b id="cred">0</b></span></div>
+    <div class="gauges"><div id="lvl"><span id="lname">Level 1</span><div class="bar"><i id="lfill"></i></div></div><button type="button" id="fuel" aria-label="Fuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5.500A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.500V20M3.5 20h12M7.5 7h4v3.500h-4zM14 11h2a1.5 1.5 0 0 1 1.5 1.500V16a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg><span id="fpips"></span><b id="fnum">12</b></button></div>
+    <p id="ftip" role="status" hidden></p>
+    <p id="carname"><b></b><small></small></p>
+    <div class="places" role="group" aria-label="Where the car is"><button type="button" data-show="road">Open road</button><button type="button" data-show="garage">Garage</button><button type="button" data-show="meet">Street meet</button></div>
+  </header>
+  <p id="msg">Turn the car with your finger.</p>
+  <div class="modes" role="group" aria-label="Where to go"><button type="button" data-race="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.500L9 17.500l6 2.5 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/></svg><b>City map</b><small>Pick a place</small></button><button type="button" data-race="story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><b>Missions</b><small>Help the crew</small></button><button type="button" data-race="strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 10.5 3h3L16 21z"/><path d="M12 6v2M12 11v2.500M12 17v2"/></svg><b>Drag strip</b><small>Free race</small></button><button type="button" data-race="league"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H3.500c0 4 1.5 5.5 4 5.500M17 5h3.500c0 4-1.5 5.5-4 5.500M12 14v4M8 20.500h8"/></svg><b>Street league</b><small>Night races</small></button><button type="button" data-race="wonder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16V8h8l3 4h5v4"/><circle cx="8" cy="17" r="3"/><circle cx="17.5" cy="17.5" r="2.200"/><path d="M8 8V4h3"/></svg><b>Wonder league</b><small>Trains and planes</small></button><button type="button" data-race="garage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.500a4 4 0 0 0-5.300 5L3.5 17.200l3.300 3.300 5.700-5.700a4 4 0 0 0 5-5.300L15 12l-3-3z"/></svg><b>My garage</b><small>Paint, rims, tyres</small></button></div>
+  <div class="card" id="hard">
+    <div class="field">Stars <div class="starrow" role="group" aria-label="How hard, 1 to 5 stars"><button type="button" data-star="1" aria-label="1 star, easy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17.300l-5.800 3.300 1.300-6.500L2.700 9.600l6.500-.8z"/></svg></button><button type="button" data-star="2" aria-label="2 stars, light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17.300l-5.800 3.300 1.300-6.500L2.700 9.600l6.500-.8z"/></svg></button><button type="button" data-star="3" aria-label="3 stars, normal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17.300l-5.800 3.300 1.300-6.500L2.700 9.600l6.500-.8z"/></svg></button><button type="button" data-star="4" aria-label="4 stars, hard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17.300l-5.800 3.300 1.300-6.500L2.700 9.600l6.500-.8z"/></svg></button><button type="button" data-star="5" aria-label="5 stars, very hard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17.300l-5.800 3.300 1.300-6.500L2.700 9.600l6.500-.8z"/></svg></button></div></div>
+    <p class="said" id="starsay"></p>
+  </div>
+  <details class="card" id="career"><summary><span><small id="cnum"></small><b id="ctitle"></b></span><span id="ccount"></span><div class="bar"><i id="cfill"></i></div><small id="cnow"></small></summary>
+    <p id="ctext_"></p><ul id="cgoals"></ul><p id="cnext"></p>
+    <div id="respect"><p><span>Respect</span><b id="rname"></b><span id="rnum"></span></p><div class="bar"><i id="rfill"></i></div><small id="rsay"></small></div>
+  </details>
+  <div class="card" id="citymap" hidden></div>
+  <div class="card" id="story" hidden>
+    <p class="facts" id="sact"></p>
+    <h2 id="stitle"></h2>
+    <div class="scene"><div id="sface" class="face"></div><div class="bubble"><b id="sname"></b><small id="srole"></small><p id="sbrief"></p></div></div>
+    <h3>The rules</h3>
+    <ul id="srules"></ul>
+    <p id="sfix">Pick an engine that fits, build one in the Engine lab, or borrow one.</p>
+    <button type="button" id="sloan">Borrow an engine</button>
+    <p id="swhere"></p>
+    <p class="facts" id="sprize"></p>
+    <p class="facts" id="sdone">Done ✓</p>
+    <div class="steps"><button type="button" id="sprev">Earlier mission</button><button type="button" id="snext">Later mission</button></div>
+  </div>
+  <div class="card" id="league" hidden>
+    <p class="facts" id="ldiv"></p>
+    <h2 id="lnow"></h2>
+    <p id="lwhere"></p>
+    <p id="lwho"></p>
+    <ol id="lraces" aria-label="Races in this division"></ol>
+    <table id="ltable" aria-label="League table"></table>
+    <p class="facts">Win: 3. Lose: 1. Go too early: 0. First and second move up.</p>
+  </div>
+  <div class="card" id="wonder" hidden>
+    <p class="facts" id="wnum"></p>
+    <h2 id="wtitle"></h2>
+    <p id="wtext"></p>
+    <div class="versus"><div><small>You</small><b id="wme"></b><span id="wmeinfo"></span></div><i>VS</i><div><small id="wdriver"></small><b id="wfoe"></b><span id="wfoeinfo"></span></div></div>
+    <h3>Your machine</h3>
+    <div id="wlist" role="group" aria-label="Your machine"></div>
+    <p class="facts" id="wabout"></p>
+    <p class="facts" id="wprize"></p>
+    <div class="steps"><button type="button" id="wprev">Earlier race</button><button type="button" id="wnext">Later race</button></div>
+  </div>
+  <div class="card" id="garage" hidden>
+    <div class="gpick"><button type="button" id="gprev" aria-label="Car before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><p><b id="gname"></b><small id="gkind"></small></p><button type="button" id="gnext" aria-label="Next car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div id="gtabs" role="group" aria-label="What to change"></div>
+    <div id="gitems"></div>
+    <p class="facts" id="gsay" role="status"></p>
+    <button type="button" id="gbuy" hidden></button>
+  </div>
+  <div class="card" id="weather"><h2>Weather</h2>
+    <dl><div><dt>Air</dt><dd id="wair"></dd></div><div><dt>Road</dt><dd id="wroad"></dd></div><div><dt>Surface</dt><dd id="wwet"></dd></div></dl>
+    <dl class="does"><div><dt>Grip</dt><dd id="wgrip"></dd></div><div><dt>Engine</dt><dd id="wpower"></dd></div><div><dt>Tyres warm up</dt><dd id="wheat"></dd></div></dl>
+    <div class="field" id="wtyres">Tyres <div class="chips" role="group" aria-label="Tyres"><button type="button" data-tyre="road">Road tyres</button><button type="button" data-tyre="rain">Rain tyres</button></div></div>
+    <p class="facts" id="wsay"></p></div>
+  <div class="card list" id="setup">
+    <label id="carrow">Your car <select id="wheels"></select></label>
+    <label>Your engine <select id="mine"></select></label>
+    <p class="facts" id="mfacts"></p>
+    <label class="strip">Rival <select id="rival"></select></label>
+    <p class="facts strip" id="rfacts"></p>
+    <label class="strip">Place <select id="where"></select></label>
+    <div class="field strip">Distance <div class="chips" role="group" aria-label="Distance" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-len="8">1/8 mile</button><button type="button" data-len="5.28">1,000 feet</button><button type="button" data-len="4">1/4 mile</button><button type="button" data-len="2">1/2 mile</button></div></div>
+    <p class="facts strip" id="lensay"></p>
+    <div class="field">Play <div class="chips" role="group" aria-label="Play"><button type="button" data-hands="1">One button</button><button type="button" data-hands="2">Two hands</button></div></div>
+    <div class="field strip">Time <div class="chips" role="group" aria-label="Time" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-time="day">Day</button><button type="button" data-time="sunset">Sunset</button><button type="button" data-time="night">Night</button><button type="button" data-time="rain">Rain</button></div></div>
+  </div>
+  <button id="go">Race</button>
+  <div class="card list">
+    <button id="friend" class="plainrow" type="button"><b>Open a friend's engine</b><small>Compare it with yours, then race it</small></button>
+    <details><summary>How to race</summary>
+      <p>Stars: more stars mean a quicker rival. More stars also pay more money.</p>
+      <p><b>1. Show off your sound.</b> The crowd wants to hear your engine. Hold the needle in the green zone: you earn respect. Too long on the rev limiter: you lose respect.</p>
+      <p><b>2. Warm the tyres.</b> After 3, 2, 1, keep the needle in the green zone. Warm tyres grip better.</p>
+      <p><b>3. The count.</b> 5, 4, 3, 2, 1. You can use the gas now. You cannot lose the race here.</p>
+      <p><b>4. Go on green.</b> Three yellow lights, then green. If you tap Go while the lights are yellow, you lose the race.</p>
+      <p><b>Turbo engine? Boost at the lights.</b> Hold Brake and Gas together. The turbo builds pressure. Let go of Brake on green.</p>
+      <p><b>5. Change gear in the zone.</b> Bright green is perfect. Dark green is good. The small lights above the dashboard all turn green at the right moment. If you stay on the rev limiter too long, the engine breaks.</p>
+      <p>With two hands, the gear change matches your gearbox. <b>Manual:</b> slide the lever to the next gear, or tap its number. <b>Paddles:</b> tap + to go up and − to go down.</p>
+      <p><b>6. Use nitrous from 3rd gear.</b> In 1st and 2nd it mostly spins the tyres.</p>
+      <p><b>Very powerful cars</b> shake, and the front wheels can lift. A good start with warm tyres gives the best wheelie. It earns money.</p>
+      <p><b>Missions:</b> a character asks you for one kind of engine. Green ticks show which rules your engine fits. If you win, some of them help you in every later race.</p>
+      <p><b>Street league:</b> five races at secret places. The road has less grip than a drag strip, and wet road has the least.</p>
+      <p><b>Street starts:</b> there are no lights. A person stands between the cars with a torch. The torch flashes 3, 2, 1. Go when it turns green and you hear the air horn.</p>
+      <p><b>Wonder league:</b> race a tractor, a train or a plane. Put any engine in it. A weak engine gets a lighter machine, so you always have a chance.</p>
+      <p><b>My road:</b> six chapters. Each one has 5 goals. Do any 4 of them and the next chapter opens. New cars, places and parts open with it. Rivals in free races get quicker too.</p>
+      <p><b>Weather:</b> it changes after every race. Cold air gives the engine more power. Hot air takes power away. A cold road or a wet road has less grip, and the tyres warm up more slowly. On a wet road, use rain tyres. The other driver has the same weather.</p>
+      <p><b>Fuel:</b> you have 12 points. A free race costs 1, a mission or league race 2, a wonder race 3. If you win, some comes back. One point comes back every 25 minutes. A new level fills the tank. With no fuel you can still practise for a small prize. Stopping before the start costs nothing.</p>
+      <p><b>NGD $</b> is the New Goscote dollar. You win it in races and spend it in your garage. It is not real money.</p>
+      <p><b>One button:</b> hold it for gas. Let go when the light turns green. Then hold it again, and let go in the green zone to change gear. The gas stays on by itself while you race. Swipe up for nitrous. You cannot leave too early in this mode.</p>
+    </details>
+    <details><summary>More</summary>
+      <label class="check"><input type="checkbox" id="auto"> The car changes gear by itself</label>
+      <label class="check"><input type="checkbox" id="plain"> Use one big Gear up button</label>
+      <label class="check"><input type="checkbox" id="toon" checked> Cartoon look</label>
+      <label class="check"><input type="checkbox" id="calm"> Calm screen (less movement)</label>
+      <label class="check"><input type="checkbox" id="buzz" checked> Vibration</label>
+      <label class="check"><input type="checkbox" id="mute"> Sound off</label>
+    </details>
+  </div>
+  <div class="card" id="soundcard"></div>
+  <button id="lab" class="quiet" hidden>Change my engine</button>
+  <button id="back" class="quiet">Back to Traffic run</button>
+  <label class="check test"><input type="checkbox" id="test"> For testing: endless fuel, and everything is open</label>
+  <p class="small">A game. Do not race on the road.</p>
+  <p class="small">Cars: "Generic Sport Coupé Car" by <a href="https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882">Márcio Meireles</a>. Licence: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed for this game.</p>
+</div>
+<div id="friendbox" role="dialog" aria-label="Engines from friends" hidden>
+  <header><button id="fback" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Engines from friends</h1></header>
+  <div class="card"><p>A friend can send you an engine from the Engine lab. It is a small file that ends in <b>.englab</b>.</p><button id="fpick" type="button">Open a file</button><input id="file" type="file" accept=".englab,application/json,application/octet-stream" hidden><p id="fsay" role="status" hidden></p></div>
+  <p id="fempty">No engines yet. Open your first one.</p>
+  <div class="card" id="fcard" hidden><h2 id="fname"></h2><p id="fkind"></p><div id="fbars"></div><p id="fverdict"></p><button id="frace" type="button">Race this engine</button><button id="fuse" type="button">Drive it myself</button></div>
+  <div class="card" id="fhead" hidden><h2>Saved engines</h2><ul id="fold"></ul></div>
+</div>
+<div id="over" role="dialog" aria-label="Race result" hidden>
+  <div class="sheet">
+    <div class="score"><h1 id="result">You win</h1><b id="final">0</b><p id="overstars" class="stars_"></p><p id="why"></p><p><span id="newbest" hidden>New best</span></p></div>
+    <div class="rest">
+      <p id="levelup" hidden></p>
+      <p id="chapter" hidden></p>
+      <div id="goalsay" hidden></div>
+      <div id="talk"><div id="tface" class="face"></div><div class="bubble"><b id="tname"></b><p id="ttext"></p><p id="tperk"></p></div></div>
+      <table id="slip"></table>
+      <p id="shifts"></p>
+      <p id="ltext" hidden></p>
+      <p id="rep"></p>
+      <div class="bank"><div><span>Prize</span><b id="earned">0</b></div><div><span id="xpname">XP</span><b id="xpgot">0</b></div><div><span>Fuel back</span><b id="fgot">0</b></div></div>
+<div class="acts">
+      <button id="again">Race again</button>
+      <div class="two"><button id="next">Next rival</button><button id="tomenu">Menu</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../engine-lab/three.min.js"></script>
+<script src="../engine-lab/units.js"></script>
+<script src="../engine-lab/engines.js"></script>
+<script src="../engine-lab/dsp.js"></script>
+<script src="../engine-lab/stages.js"></script>
+<script src="../engine-lab/famous.js"></script>
+<script src="../engine-lab/famous-more.js"></script>
+<script src="../engine-lab/famous-race.js"></script>
+<script src="build.js"></script>
+<script src="drag-sim.js"></script>
+<script src="carmodel.js"></script>
+<script src="racecars.js"></script>
+<script src="town.js"></script>
+<script src="scene-more.js"></script>
+<script src="cabin.js"></script>
+<script src="scene.js"></script>
+<script src="showroom.js"></script>
+<script src="goscote.js"></script>
+<script src="weather.js"></script>
+<script src="career.js"></script>
+<script src="career-ui.js"></script>
+<script src="wonder.js"></script>
+<script src="buzz.js"></script>
+<script src="dash.js"></script>
+<script src="drag-missions.js"></script>
+<script src="drag-league.js"></script>
+<script src="drag-shift.js"></script>
+<script src="drag-talk.js"></script>
+<script src="drag-map.js"></script>
+<script src="race-sound.js"></script>
+<script src="road-sound.js"></script>
+<script src="drag.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>

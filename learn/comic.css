@@ -1,0 +1,45 @@
+/* The comic look: ink lines, flat colour and hard shadows, on top of style.css. comic.js switches it on and off. */
+:root[data-look="comic"]{--openbar:color-mix(in srgb,var(--pick) 30%,var(--card));--inkc:#0b0c12;--bw:2.5px;--drop:3px 3px 0 var(--inkc);--pick:#ffd21f;--pickink:#0b0c12;--bg:#e3e6ee;--edge:var(--inkc);--lift:var(--drop);--field:#eef1f7;--dots:radial-gradient(circle,#0b0c1238 0 27%,transparent 30%) 0 0/9px 9px}
+:root[data-look="comic"]:is([data-colour="yellow"],[data-colour="orange"]){--pick:#8fd0ff}
+:root[data-look="comic"][data-mode="dark"]{--openbar:#464f66;--bg:#262b39;--card:#353c4f;--field:#464f66;--line:#59627a;--soft:#d3d8e4;--line1:#8fb4ff;--line2:#d3d8e4;--pipe:#1b1f2b;--ok:#8be8b0;--ok-bg:#1c4a34;--bad:#ffb3ab;--bad-bg:#5a2a2c;--warn:#ffd567;--warn-bg:#51431c}
+:root[data-look="comic"]{
+ & body::before{background:var(--bg)}
+ & header{border-bottom:var(--bw) solid var(--inkc)}
+ & #back{background:#fff;color:#0b0c12;border:var(--bw) solid var(--inkc)}
+ & :is(.card,details){border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ & details[open]>summary{border-bottom:var(--bw) solid var(--inkc);border-radius:17px 17px 0 0;background:var(--openbar)}& details[open]>.in{padding-top:14px}& details[open] .row:first-child{border-top:0}
+ & summary::after{border-color:var(--ink);border-width:0 3px 3px 0}
+ & .row{border-top:2px solid var(--line)}& .row>svg{color:var(--ink);stroke-width:2.6}
+ & .row i{background:var(--yel);border:var(--bw) solid var(--inkc);border-radius:14px}& .row i svg{stroke-width:2.2}
+ & .mine{background:var(--dots),var(--yel);border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ /* the 3D stage */
+ & .stage{position:relative;isolation:isolate;border:0;border-bottom:var(--bw) solid var(--inkc);box-shadow:none;border-radius:0;background:linear-gradient(200deg,var(--yel) 38%,transparent 88%),var(--dots),var(--yel)}
+ & .lines path{stroke:#0b0c12;stroke-width:2;opacity:1}& .lines circle{fill:#fff;stroke:#0b0c12;stroke-width:2}& .lines .on path{stroke-width:3.5}& .lines .on circle{fill:var(--pick)}
+ & .labels button{border:2px solid var(--inkc);padding:4px 8px;box-shadow:2px 2px 0 var(--inkc);color:#0b0c12}& .labels button[aria-pressed=true]{background:var(--pick);color:var(--pickink);box-shadow:2px 2px 0 var(--inkc)}
+ /* buttons: chosen is one flat bright colour, always with dark words */
+ & .btn,& .part button{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ & .btn:active,& .part button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--inkc);scale:1}
+ & .btn.main{background:var(--pick);color:var(--pickink)}& .foot .btn.main small{opacity:1}
+ & .stage .btn{background:#fff;color:#0b0c12;border-color:var(--inkc);box-shadow:var(--drop)}& .stage :is(.btn.main,.btn[aria-pressed=true]){background:var(--pick);color:var(--pickink);box-shadow:var(--drop)}
+ & .btn.right{background:var(--ok-bg);color:var(--ok)}& .btn.wrong{background:var(--bad-bg);color:var(--bad)}
+ & .chips span{border:var(--bw) solid var(--inkc);background:var(--card);box-shadow:var(--drop)}& .chips input:checked+span{background:var(--pick);color:var(--pickink);border-color:var(--inkc)}
+ & :is(select,input[type=number]){border:var(--bw) solid var(--inkc)}
+ & .code button{background:#fff;color:#0b0c12;border:2px solid var(--inkc)}& .code button[aria-pressed=true]{background:var(--pick);color:var(--pickink)}
+ & input[type=range]{appearance:none;-webkit-appearance:none;background:none}
+ & input[type=range]::-webkit-slider-runnable-track{height:16px;border:2px solid var(--inkc);border-radius:8px;background:#fff}
+ & input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-10px;border-radius:50%;border:var(--bw) solid var(--inkc);background:var(--pick)}
+ & input[type=range]::-moz-range-track{height:12px;border:2px solid var(--inkc);border-radius:8px;background:#fff}& input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;border:var(--bw) solid var(--inkc);background:var(--pick)}
+ /* boxes inside the pages */
+ & :is(.mix,.tip,.pro,.con,.nums div){border:2px solid var(--inkc)}& .mix p+p{border-top:2px solid var(--inkc)}
+ & .nums div{padding:10px 4px}
+ & .best{background:var(--dots),var(--yel);border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}
+ & .steps li::before{border:2px solid var(--inkc);background:var(--pick);color:var(--pickink)}
+ & .dots li::before{width:10px;height:10px;top:8px;background:var(--pick);border:2px solid var(--inkc)}& .pro .dots li::before{background:#27a35f}& .con .dots li::before{background:#e8202c}
+ & .score i{border-color:var(--inkc)}& .rate,& th,& td{border-top-width:2px}& thead th{border:0}
+ & .ebar i{border:2px solid var(--inkc)}
+ /* graphs and drawings */
+ & .plot .main,& .flow .main{stroke-width:4}& .dotm,& .doto{stroke:var(--inkc)!important}
+ & .car .body{stroke:var(--inkc);stroke-width:3;fill:#fff}& .car :is(.glass,path:not([class]),rect,g circle){stroke:var(--inkc);stroke-width:1.8;fill:#c9d2df}& .car .ln{stroke:#4d5870}& .car .tyre{fill:#20232d}& .car .hit,& .car .hit circle{fill:var(--pick);stroke:var(--inkc)}& .car .ln.hit{fill:none;stroke:#ff8a00}
+ & .cyl .wall{stroke:var(--inkc)}& .pist{fill:#c9d2df;stroke:var(--inkc)!important;stroke-width:3!important}
+}
+@media(max-width:350px){:root[data-look="comic"]{--bw:2px;--drop:2px 2px 0 var(--inkc)}[data-look="comic"] [data-grid] .btn{padding:6px 1px;font-size:15px}}

@@ -1,0 +1,16 @@
+/* Movement of menus and text. The rest is in motion.js */
+#menu:not([hidden])>*{animation:none}.sheet{animation:none}
+.mo .w,.mo .w>span{display:inline-block}.mo .w{white-space:nowrap}
+:root{--spring:cubic-bezier(.3,1.7,.5,1)}
+#menu button,#over button,#friendbox button,#menu summary{transition:scale .32s var(--spring),background-color .2s}
+#menu button:active:not(:disabled),#over button:active,#friendbox button:active,#menu summary:active{transform:none;scale:.945;transition-duration:.07s}
+.bar i{transition:width .8s .15s cubic-bezier(.16,.84,.24,1)}
+.ring{position:fixed;z-index:60;pointer-events:none;border:4px solid #ffc917;box-shadow:0 0 0 2px #17131f;box-sizing:border-box}
+#veil{position:fixed;inset:0;z-index:70;pointer-events:none;display:none;overflow:hidden}#veil.on{display:block;background:#17131f}#veil i{display:none}
+[data-motion=bouncy] #veil.on{inset:auto;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax;border-radius:50%;background:none;overflow:visible}
+[data-motion=comic] #veil.on{background:none}[data-motion=comic] #veil i{display:block;position:absolute;left:-12%;width:124%;height:27%;background:#ff4d2e;border:solid #17131f;border-width:4px 0;transform:skewY(-3deg)}#veil i:nth-child(1){top:-2%}#veil i:nth-child(2){top:24%;background:#ffc917}#veil i:nth-child(3){top:50%;background:#19a5b8}#veil i:nth-child(4){top:76%;background:#7a4ce0}
+#go,#over #again,#over #next{overflow:hidden}#go:not(:disabled)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,#fff0 42%,#ffffff70 50%,#fff0 58%);translate:-110% 0;animation:sheen 5.5s 1.4s infinite}
+@keyframes sheen{0%,82%{translate:-110% 0}100%{translate:110% 0}}
+details>summary::after{transition:rotate .25s}
+@media (max-height:430px){#menu #go{position:relative;bottom:auto}}
+#motion{flex-direction:column;align-items:stretch}#motion .chips{width:100%}

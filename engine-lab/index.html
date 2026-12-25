@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Engine lab</title>
+<meta name="claude:search" content="An engine sound toy for a phone. Pick from 54 engine layouts, build turbo or supercharger setups, choose petrol or diesel, then press a pedal and change gear with paddles, an H gate, levers or an automatic selector. It has 22 dashboard styles, a moving 3D engine and power, torque and boost graphs. All sound is generated live, like an engine simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Engine lab">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<script src="app-colour.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css"><script src="comic.js"></script><link rel="stylesheet" href="comic.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-pReady" viewBox="0 0 24 24"><path d="M3 16v-3.5l2-1 2.2-4.2A2 2 0 0 1 9 6.2h5.4a2 2 0 0 1 1.6.8l3 4.3 2 1V16h-2M9.5 16h5M5 16H3"/><circle cx="7.2" cy="16.4" r="2.1"/><circle cx="16.8" cy="16.4" r="2.1"/><path d="M7 11.3h11M12 6.4v4.9"/></symbol>
+<symbol id="i-pAll" viewBox="0 0 24 24"><path d="M12 20 6 9.5M12 20l6-10.5"/><rect x="2.6" y="3.6" width="5.4" height="5.6" rx="1" transform="rotate(-30 5.3 6.4)"/><rect x="16" y="3.6" width="5.4" height="5.6" rx="1" transform="rotate(30 18.7 6.4)"/><circle cx="12" cy="19.4" r="2"/></symbol>
+<symbol id="i-pExtra" viewBox="0 0 24 24"><path d="M8 21h8a1 1 0 0 0 1-1v-9c0-2.4-1.6-3.8-3.2-4.3V4h-3.6v2.7C8.600 7.200 7 8.600 7 11v9a1 1 0 0 0 1 1z"/><path d="M9.500 3.700h5M13.800 4.800l3.200-1.600M12.700 11l-2.200 3.600h3l-2.200 3.400"/></symbol>
+<symbol id="i-pMine" viewBox="0 0 24 24"><path d="M3 20V9.500L12 4l9 5.500V20"/><path d="M7 20v-8h10v8M7 14.600h10M7 17.300h10"/></symbol>
+<symbol id="i-pEngine" viewBox="0 0 24 24"><path d="M8 6h6M11 6v3M6 9h8.500l2 2.500H18V10h3v8h-3v-1.500h-1.500L14.500 19H9l-3-3z"/><path d="M6 12.500H3M3 10v5"/></symbol>
+<symbol id="i-pFuel" viewBox="0 0 24 24"><path d="M4.500 20.500V5a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 13.500 5v15.500M3 20.500h12M7 7h4v3.500H7z"/><path d="M13.500 12h1.600a1.400 1.400 0 0 1 1.400 1.400v3.200a1.700 1.700 0 0 0 3.400 0V9.200L17 6.300M17.200 6.600v2.600a1 1 0 0 0 1 1h1.700"/></symbol>
+<symbol id="i-pVvt" viewBox="0 0 24 24"><path d="M9 3h6M12 3v11"/><path d="M12 13c0 3.200-2.700 4.600-6 5.600V20h12v-1.400c-3.300-1-6-2.400-6-5.600z"/><path d="M8.500 5.500l7 2.200M8.500 9l7 2.200"/></symbol>
+<symbol id="i-pBoost" viewBox="0 0 24 24"><path d="M21 3.500h-8.500a8.500 8.500 0 1 0 8.500 8.500 8 8 0 0 0-1.200-4.300H21z"/><circle cx="12.500" cy="12" r="1.500"/><path d="M12.500 10.500c.2-1.700 1.500-2.500 3-2.300M13.900 12.500c1.500.9 1.700 2.300 1 3.500M11.200 12.700c-1.600.7-2.900.2-3.600-1"/></symbol>
+<symbol id="i-pTurbo" viewBox="0 0 24 24"><path d="M13 6H8.500a5.500 5.500 0 1 0 5.500 5.500 5 5 0 0 0-.8-2.700H13z"/><circle cx="8.500" cy="11.500" r="1.700"/><path d="M16.600 8.600a5 5 0 0 1 0 5.800M19 6.400a8.600 8.600 0 0 1 0 10.200"/></symbol>
+<symbol id="i-pExhaust" viewBox="0 0 24 24"><path d="M1.500 13H4M15 13h3.500"/><rect x="4" y="9.500" width="11" height="7" rx="3"/><path d="M7.500 9.500v7M11.500 9.500v7"/><circle cx="20" cy="9" r="1.700"/><circle cx="17.300" cy="5.500" r="1.200"/><circle cx="21" cy="4.500" r=".9"/></symbol>
+<symbol id="i-pStage" viewBox="0 0 24 24"><path d="M20.300 7.200a5 5 0 0 1-6.700 5.900l-6.900 6.900a2 2 0 0 1-2.800-2.800l6.900-6.900a5 5 0 0 1 5.900-6.700L13.700 6.700l.6 3 3 .6z"/></symbol>
+<symbol id="i-pBox" viewBox="0 0 24 24"><path d="M5 5.500v13M12 5.500v13M19 5.500v6.500H5"/><circle cx="5" cy="4.500" r="1.600"/><circle cx="12" cy="4.500" r="1.600"/><circle cx="19" cy="4.500" r="1.600"/><circle cx="5" cy="19.500" r="1.600"/><circle cx="12" cy="19.500" r="1.600"/></symbol>
+<symbol id="i-pRevs" viewBox="0 0 24 24"><path d="M5.600 18.900a9 9 0 1 1 12.800 0"/><path d="M12 12.500l4-4.500M5.500 12.500H7M12 6v1.500M17 12.500h1.500"/><circle cx="12" cy="12.500" r="1.500"/></symbol>
+<symbol id="i-pHybrid" viewBox="0 0 24 24"><rect x="2.500" y="7" width="17" height="10.500" rx="2"/><path d="M21.700 10.500v3.500M11.800 8.800l-2.900 4h4l-2.900 3.700"/></symbol>
+<symbol id="i-pFeel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.400"/><path d="M3.300 10.200c5-1.800 12.400-1.800 17.400 0M9.900 13.200 6 18.700M14.100 13.200l3.900 5.500"/></symbol>
+<symbol id="i-pVoice" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path d="M15 9a4.500 4.500 0 0 1 0 6M17.600 6.400a8.200 8.200 0 0 1 0 11.200"/></symbol>
+<symbol id="i-sLook" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.600 0 2.200-1 1.800-2.200-.5-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3C21 7.200 17 3 12 3z"/><circle cx="7.700" cy="12" r="1"/><circle cx="10" cy="7.700" r="1"/><circle cx="15" cy="7.900" r="1"/></symbol>
+<symbol id="i-sDash" viewBox="0 0 24 24"><circle cx="7.300" cy="12" r="5"/><circle cx="16.700" cy="12" r="5"/><path d="M7.300 12l2-2.600M16.700 12l-2-2.600"/></symbol>
+<symbol id="i-sPic" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
+<symbol id="i-sUnits" viewBox="0 0 24 24"><path d="M3 15.5 15.500 3 21 8.500 8.500 21z"/><path d="M6.300 12.200l2 2M9 9.500l3 3M11.700 6.800l2 2"/></symbol>
+<symbol id="i-sBuzz" viewBox="0 0 24 24"><rect x="7.500" y="3.500" width="9" height="17" rx="2"/><path d="M4 8.500v7M20 8.500v7M1.500 10.500v3M22.500 10.500v3"/></symbol>
+<symbol id="i-sBack" viewBox="0 0 24 24"><path d="M4 5v5h5"/><path d="M4.600 10A8.300 8.300 0 1 1 4 14.500"/></symbol>
+  <linearGradient id="blade" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#8c9198"/><stop offset=".22" stop-color="#eef0f3"/><stop offset=".5" stop-color="#b3b8bf"/><stop offset=".78" stop-color="#dcdfe3"/><stop offset="1" stop-color="#80858d"/></linearGradient>
+  <linearGradient id="chamfer" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#9fa4ac"/><stop offset="1" stop-color="#4d5158"/></linearGradient>
+  <linearGradient id="arm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5e66"/><stop offset="1" stop-color="#1c1e22"/></linearGradient>
+  <linearGradient id="steelarm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5c6068"/><stop offset=".3" stop-color="#e3e6ea"/><stop offset=".55" stop-color="#a5aab2"/><stop offset="1" stop-color="#4a4e56"/></linearGradient>
+  <linearGradient id="hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3e45"/><stop offset="1" stop-color="#15161a"/></linearGradient>
+  <linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--series)" stop-opacity=".34"/><stop offset="1" stop-color="var(--series)" stop-opacity=".03"/></linearGradient>
+  <pattern id="brush" width="80" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(82)"><image href="brushed.png" width="80" height="120"/></pattern>
+</defs></svg>
+<nav id="tabs" role="tablist" aria-label="Engine lab screens">
+  <button role="tab" data-t="build" aria-selected="false">Build</button>
+  <button role="tab" data-t="drive" aria-selected="true">Drive</button>
+  <button role="tab" data-t="graphs" aria-selected="false">Graphs</button>
+  <button role="tab" data-t="settings" aria-selected="false">Settings</button>
+</nav>
+
+<section id="drive" class="screen">
+  <div class="head">
+    <button id="pickEng" class="name" title="Change engine"><b id="nm"></b><span id="eg"></span></button>
+    <div id="roundel" role="img" aria-label="Gear"><b id="bigGear">N</b></div>
+    <button id="moreBtn" aria-expanded="false" aria-controls="more">More</button>
+    <button id="sideExit">Exit</button>
+  </div>
+  <div class="stage">
+    <canvas id="cv" aria-label="Moving 3D engine. Drag to turn, pinch to zoom."></canvas><div id="flat"></div>
+    <button id="viewBtn" class="chip">View: 3D</button>
+    <span id="camchip" hidden>Big cam</span>
+    <div id="holds" hidden role="group" aria-label="Extras"></div>
+    <button id="swap" class="chip">Engine / dash</button>
+    <div id="tree" hidden role="img" aria-label="Start lights"><i></i><i></i><i></i></div>
+    <div id="rider" hidden><span id="riderSay" role="status"></span><canvas id="riderFace" aria-hidden="true"></canvas></div>
+    <p id="toast" role="status"></p>
+  </div>
+  <div class="dashwrap"><div id="lights" aria-hidden="true"></div><div id="tempbar" hidden></div><div id="batt" hidden role="img"><div class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="battpc"></b><span id="battsay"></span></div><div class="bezel"><canvas id="dash" aria-label="Dashboard. Tap to change style."></canvas></div></div>
+  <div class="console">
+    <div id="shifter"></div>
+    <button id="brake" class="foot" aria-label="Brake"><i class="floor"></i>
+      <svg class="mount" viewBox="0 0 64 50" aria-hidden="true"><defs><linearGradient id="hout" x1="0" x2="1"><stop stop-color="#8e949d"/><stop offset=".45" stop-color="#5b6068"/><stop offset="1" stop-color="#2b2e34"/></linearGradient><linearGradient id="hin" x1="0" x2="1"><stop stop-color="#24262b"/><stop offset="1" stop-color="#0d0e10"/></linearGradient><linearGradient id="htop" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#e3e7ec"/><stop offset="1" stop-color="#8b9099"/></linearGradient><linearGradient id="hface" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5d626a"/><stop offset=".6" stop-color="#33363c"/><stop offset="1" stop-color="#1c1e22"/></linearGradient><radialGradient id="hbolt" cx=".35" cy=".28" r=".8"><stop stop-color="#fff"/><stop offset=".45" stop-color="#b3b8c0"/><stop offset="1" stop-color="#3c4047"/></radialGradient></defs><path d="M13 16h38v24H13z" fill="#000" opacity=".55"/><path d="M7 .8h50l5 7.4H2z" fill="url(#htop)" stroke="#0b0c0e" stroke-width=".6"/><path d="M2 8.2h60V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="url(#hface)" stroke="#0b0c0e" stroke-width=".7"/><path d="M2.6 8.9h58.8" stroke="#fff" stroke-opacity=".7" stroke-width=".9"/><ellipse cx="17.6" cy="5.6" rx="4.2" ry="2.2" fill="#000" opacity=".45"/><path d="M13.4 2.6v2a3.6 1.8 0 0 0 7.2 0v-2z" fill="#4a4e55"/><ellipse cx="17" cy="2.7" rx="3.6" ry="1.8" fill="url(#hbolt)" stroke="#0b0c0e" stroke-width=".4"/><ellipse cx="47.6" cy="5.6" rx="4.2" ry="2.2" fill="#000" opacity=".45"/><path d="M43.4 2.6v2a3.6 1.8 0 0 0 7.2 0v-2z" fill="#4a4e55"/><ellipse cx="47" cy="2.7" rx="3.6" ry="1.8" fill="url(#hbolt)" stroke="#0b0c0e" stroke-width=".4"/><g transform="translate(8 0)"><path d="M9 12v25q0 5-4.5 5T0 37V12z" fill="url(#hin)"/><path d="M0 10h6.5v27.5a4 4 0 0 1-4 4A6 6 0 0 1-3.5 36V10z" fill="url(#hout)" stroke="#0b0c0e" stroke-width=".7"/><path d="M-2.7 11v25" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/></g><g transform="translate(56 0) scale(-1 1)"><path d="M9 12v25q0 5-4.5 5T0 37V12z" fill="url(#hin)"/><path d="M0 10h6.5v27.5a4 4 0 0 1-4 4A6 6 0 0 1-3.5 36V10z" fill="url(#hout)" stroke="#0b0c0e" stroke-width=".7"/><path d="M-2.7 11v25" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/></g></svg>
+      <span class="swing"><svg class="arm" viewBox="0 0 30 100" preserveAspectRatio="none" aria-hidden="true"><path d="M9 0h12l1.5 60 5.5 40H2l5.5-40z" fill="url(#steelarm)" stroke="#0b0c0e" stroke-width=".7"/><path d="M12 14h6l1.2 48 2 26H8.8l2-26z" fill="#1d1f24" opacity=".72"/><path d="M9.8 1l-1.3 59-5 39" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".9"/></svg><i class="plate"></i></span>
+      <span class="pivot" aria-hidden="true"><i class="coil"></i><i class="tube"></i><i class="coil r"></i><i class="nut"></i><i class="nut r"></i></span><i class="track"><i id="bfill"></i></i><b>Brake</b></button>
+    <div id="pedal" class="foot" role="slider" tabindex="0" aria-label="Accelerator" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="plate"></i><i class="track"><i id="fill"></i></i><b id="pct">Gas</b></div>
+    <div class="row">
+      <button id="start">Start</button>
+      <button id="hold" aria-pressed="false">Hold revs</button>
+    </div>
+  </div>
+  <div id="more" hidden role="dialog" aria-label="More">
+    <div class="morehead"><h2>More</h2><button id="moreClose">Close</button></div>
+    <div class="moregrid">
+      <button id="run">Launch</button>
+      <button id="game">Challenge</button>
+      <button id="wideBtn">Sideways</button>
+      <button id="covers" class="adv" aria-pressed="false">Covers on</button>
+      <button id="dashName">Dash</button>
+      <button id="ab" class="adv">A/B: set A</button>
+    </div>
+  </div>
+  <div id="card" hidden role="dialog" aria-label="Launch challenge"><button id="closeCard">Close</button><div id="cardBody"></div></div>
+</section>
+
+<section id="build" class="screen" hidden>
+  <h1 class="band" id="buildTitle">Build the engine</h1>
+  <div class="seg slide" id="detail" role="group" aria-label="How much choice"><button data-detail="0">Simple</button><button data-detail="1">Detailed</button></div>
+  <p class="hint" id="detailhint"></p>
+  <div class="card" id="carCard"><label for="car">Famous cars</label><select id="car"></select>
+    <button id="quizBtn" class="wide simp"><b>Build your own</b><span>Answer a few easy questions</span></button>
+    <button id="stepBtn" class="wide adv"><b>Build step by step</b><span>Starts from the engine you have now</span></button></div>
+  <h2 class="group">Your engine</h2>
+  <p id="yours"></p>
+  <div id="plan" role="img" aria-label="Engine seen from the top"></div>
+  <p id="fires" class="adv"></p>
+  <dl id="facts"></dl>
+  <button id="learnMine" class="wide">Learn about this engine</button>
+  <button id="sendNow" class="wide">Send to a friend</button>
+  <div class="card simp">
+    <div class="f"><span>Changing gear</span><div class="seg slide" role="group" aria-label="Changing gear"><button data-easy="1">Do it for me</button><button data-easy="0">I will do it</button></div></div>
+    <div class="f"><span>How loud?</span><div class="seg" role="group" aria-label="How loud"><button data-loud="stock">Quiet</button><button data-loud="sport">Sporty</button><button data-loud="straight">Very loud</button></div></div>
+  </div>
+  <h2 class="group"><span class="adv">Start here</span><span class="simp">More to try</span></h2>
+  <div class="list">
+  <details class="panel" id="pReady"><summary><svg class="sym" aria-hidden="true"><use href="#i-pReady"/></svg><span class="adv">Ready-made</span><span class="simp">Funny mixes</span><b id="v-pReady"></b></summary>
+  <div class="chips" id="presets"></div>
+  </details>
+  <details class="panel adv" id="pAll"><summary><svg class="sym" aria-hidden="true"><use href="#i-pAll"/></svg><span>All layouts</span><b id="v-pAll"></b></summary>
+  <div class="top"><h2 id="count"></h2><div class="seg slide" id="gv" role="group" aria-label="Drawing view"><button data-v="top">Top view</button><button data-v="end">End view</button></div></div>
+  <div id="gal"></div>
+  </details>
+  <details class="panel" id="pExtra"><summary><svg class="sym" aria-hidden="true"><use href="#i-pExtra"/></svg><span>Extras</span><b id="v-pExtra"></b></summary>
+      <p class="hint">Fit an extra and a button for it shows on Drive.</p>
+      <label class="tick"><input type="checkbox" data-x="step2"> <span><b>2-step</b>For a fast start. Stand still, hold the button and Gas. The revs stay at one speed, with bangs. Let go of the button to launch.</span></label>
+      <div class="f adv" id="ftwo"><label for="twoAt">2-step holds at: <output id="twoo"></output></label><input type="range" id="twoAt" min="35" max="85"></div>
+      <label class="tick"><input type="checkbox" data-x="roll"> <span><b>Rolling anti-lag</b>For a race that starts on the move. Hold the button and Gas. Your speed stays level while the turbo builds pressure. Let go to shoot off.</span></label>
+      <label class="tick"><input type="checkbox" data-x="nos"> <span><b>Nitrous</b>Hold the button and Gas together for a big push. The bottle lasts about 10 seconds, then fills up again.</span></label>
+      <div class="f adv" id="fnos"><label for="nosz">Nitrous size</label><select id="nosz"><option value="small">Small, +75 hp</option><option value="big">Big, +200 hp</option><option value="huge">Huge, +400 hp</option></select><span class="hint">Press Nitrous with no gas to purge: a white jet blows up out of the engine. Hold it with gas for more power.</span></div>
+      <label class="tick simp"><input type="checkbox" data-x="hybrid"> <span><b>Electric motor</b>Makes the car a hybrid. Eco saves fuel and can drive with the engine off. Boost gives extra push.</span></label>
+      <label class="tick adv"><input type="checkbox" data-x="als"> <span><b>Rally anti-lag</b>Works by itself. When you lift off, fuel burns in the exhaust and keeps the turbo spinning. Turbo petrol engines only.</span></label>
+      <label class="tick adv"><input type="checkbox" data-x="flat"> <span><b>Flat shift</b>Change up without lifting off the gas. For manual gearboxes. The others already do this.</span></label>
+      <p class="hint" id="xnote"></p>
+  </details>
+  <details class="panel" id="pMine"><summary><svg class="sym" aria-hidden="true"><use href="#i-pMine"/></svg><span>My builds</span><b id="v-pMine"></b></summary>
+  <div class="saver"><input id="buildName" maxlength="30" placeholder="Name this build" aria-label="Name this build" autocomplete="off"><button id="saveBuild" class="wide">Save</button></div>
+  <p class="hint" id="saved" role="status"></p>
+  <ul id="mine"></ul>
+  <button id="sendMine" class="wide">Send this engine to a friend</button>
+  <button id="openRecipe" class="wide">Open a friend’s recipe</button>
+  <input type="file" id="recipeFile" hidden aria-label="Engine recipe file">
+  <button id="abClear" class="wide ghost">Clear A and B</button>
+  </details>
+  </div>
+  <h2 class="group adv">Engine</h2>
+  <div class="list adv">
+  <details class="panel" id="pEngine"><summary><svg class="sym" aria-hidden="true"><use href="#i-pEngine"/></svg><span>Engine</span><b id="v-pEngine"></b></summary>
+      <div id="engPick"></div>
+      <div class="f" id="fsize"><label for="size">Engine size: <output id="sizeo"></output></label><input type="range" id="size" min="80" max="120"><span class="hint">The limit is 20% each way. A bigger engine pulls harder, but its rev limit drops a little.</span></div>
+      <div class="f" id="fEng"><label for="eng">Layout, full list</label><select id="eng"></select></div>
+      <div class="f adv" id="fCrank"><label for="crank">Crank</label><select id="crank"></select></div>
+      <div class="f adv" id="fOrder"><label for="order">Firing order</label><select id="order"></select><span class="hint" id="ohint"></span></div>
+      <svg id="strip" class="adv" role="img" aria-label="Firing order by crank angle"></svg>
+  </details>
+  <details class="panel" id="pFuel"><summary><svg class="sym" aria-hidden="true"><use href="#i-pFuel"/></svg><span>Fuel</span><b id="v-pFuel"></b></summary>
+      <div class="f"><div class="seg slide fuel" role="group" aria-label="Fuel"><button data-fuel="petrol">Petrol</button><button data-fuel="diesel">Diesel</button></div></div>
+      <div class="f" id="fdz"><label for="dz">Type of diesel</label><select id="dz"><option value="truck">Heavy truck</option><option value="car">Modern car</option><option value="old">Older, clattery</option></select><span class="hint" id="dzhint"></span></div>
+      <button id="hearFuel" class="wide">Hear it</button>
+  </details>
+  <details class="panel" id="pVvt"><summary><svg class="sym" aria-hidden="true"><use href="#i-pVvt"/></svg><span>Valve timing</span><b id="v-pVvt"></b></summary>
+      <div class="f"><label for="vvt">Camshaft</label><select id="vvt"><option value="off">Fixed cam (ordinary)</option><option value="phase">Sliding cam (VVT-i, VANOS)</option><option value="lift">Two-stage cam (VTEC)</option></select><span class="hint" id="vvthint"></span></div>
+      <div class="f" id="fvvt"><label for="vvtAt">Big cam takes over at: <output id="vvto"></output></label><input type="range" id="vvtAt" min="40" max="85"></div>
+      <button class="wide" id="hearVvt">Hear it</button>
+  </details>
+  <details class="panel" id="pBoost"><summary><svg class="sym" aria-hidden="true"><use href="#i-pBoost"/></svg><span>Boost</span><b id="v-pBoost"></b></summary>
+      <div class="f"><label for="air">Setup</label><select id="air"></select><span class="hint" id="ahint"></span></div>
+      <div class="f adv" id="fsct"><label for="sct">Supercharger type</label><select id="sct"><option value="roots">Roots (deep whine)</option><option value="screw">Twin-screw (sharp whine)</option><option value="centrifugal">Centrifugal (whistle)</option></select></div>
+      <div class="f" id="fclutch"><label for="clutch">Supercharger drive</label><select id="clutch"><option value="0">Always on (belt)</option><option value="1">Clutch (comes in, then lets go)</option></select><span class="hint" id="clutchhint"></span></div>
+      <div class="f" id="fscIn"><label for="scIn">Clutch joins at: <output id="scIno"></output></label><input type="range" id="scIn" min="10" max="70"></div>
+      <div class="f" id="fscOut"><label for="scOut">Clutch lets go at: <output id="scOuto"></output></label><input type="range" id="scOut" min="30" max="100"></div>
+      <div class="f" id="fbar"><label for="bar2">Boost: <output id="baro"></output></label><input type="range" id="bar2" min="2" max="40"></div>
+      <div class="f" id="fhand"><label for="hand"><span id="handl"></span> <output id="hando"></output></label><input type="range" id="hand" min="25" max="85"></div>
+      <button class="wide" id="hearClutch">Hear the clutch</button>
+  </details>
+  <details class="panel" id="pTurbo"><summary><svg class="sym" aria-hidden="true"><use href="#i-pTurbo"/></svg><span>Turbo noises</span><b id="v-pTurbo"></b></summary>
+      <div class="f" id="fbov"><label for="bov">When you lift off the gas</label><select id="bov"><option value="fast">Fast flutter (sututututu)</option><option value="flutter">Deep flutter</option><option value="chop">Sharp flutter</option><option value="blow">Blow-off whoosh</option><option value="none">Quiet</option></select><span class="hint" id="bovhint"></span></div>
+      <div class="f" id="fflut"><label for="flut">Flutter speed: <output id="fluto"></output></label><input type="range" id="flut" min="14" max="30"></div>
+      <div class="f" id="f-volFlut"><label>Flutter volume: <output data-out="volFlut"></output><input type="range" data-vol="volFlut" min="0" max="250" step="5"></label></div>
+      <button class="wide" id="hearFlut">Hear it</button>
+      <div class="f" id="f-volStage"><label>Second turbo whoosh: <output data-out="volStage"></output><input type="range" data-vol="volStage" min="0" max="250" step="5"></label></div>
+      <button class="wide" id="hearStage">Hear the second turbo</button>
+      <div class="f" id="ffil"><label for="filter">Air intake</label><select id="filter"><option value="open">Open cone filter (loud)</option><option value="box">Standard airbox (quiet)</option></select></div>
+      <div class="f" id="f-volIn"><label>Intake volume: <output data-out="volIn"></output><input type="range" data-vol="volIn" min="0" max="250" step="5"></label></div>
+      <div class="f adv" id="fsurge"><label for="surge">Turbo surge on the gas</label><select id="surge"><option value="off">Off, turbo fits the engine</option><option value="mild">Mild, turbo a bit too big</option><option value="bad">Strong, turbo far too big</option></select><span class="hint" id="surgehint"></span></div>
+  </details>
+  <details class="panel" id="pExhaust"><summary><svg class="sym" aria-hidden="true"><use href="#i-pExhaust"/></svg><span>Exhaust</span><b id="v-pExhaust"></b></summary>
+      <div class="f" id="fmid"><label for="mid">Middle box</label><select id="mid"><option value="none">None, plain pipe</option><option value="reson">Resonator</option><option value="glass">Glass pack</option><option value="baffle">Baffled box</option></select><span class="hint" id="midhint"></span></div>
+      <div class="f"><label for="sil">Back box</label><select id="sil"><option value="stock">Standard, baffled</option><option value="chamber">Chambered</option><option value="sport">Sports, straight through</option><option value="glass">Glass pack</option><option value="straight">None, straight pipe</option><option value="stubs">Open stubs (aircraft)</option></select><span class="hint" id="silhint"></span></div>
+      <button class="wide" id="hearSil">Hear the exhaust</button>
+      <div class="f adv" id="fPipe"><label for="pipe">Pipe layout</label><select id="pipe"><option value="sep">Separate pipes</option><option value="x">X-pipe</option><option value="h">H-pipe</option><option value="y">Y-pipe into one</option></select><span class="hint" id="phint"></span></div>
+      <label class="tick adv" id="fUneq"><input type="checkbox" id="uneq"> Unequal length headers (Subaru rumble)</label>
+  </details>
+  <details class="panel" id="pStage"><summary><svg class="sym" aria-hidden="true"><use href="#i-pStage"/></svg><span>Tuning</span><b id="v-pStage"></b></summary>
+      <div id="stages" role="group" aria-label="Tuning stage"></div>
+      <p id="stageNow" aria-live="polite"></p>
+      <ul id="stageParts"></ul>
+      <div class="hint" id="stageNote"></div>
+      <span class="hint">Stages are not an official standard. Every tuner sets their own. These are typical gains.</span>
+  </details>
+  </div>
+  <h2 class="group adv">Driving</h2>
+  <div class="list adv">
+  <details class="panel" id="pBox"><summary><svg class="sym" aria-hidden="true"><use href="#i-pBox"/></svg><span>Gearbox</span><b id="v-pBox"></b></summary>
+      <div id="boxPick"></div>
+      <div class="f" id="fBox"><label for="box">All gearboxes in one list</label><select id="box"></select><span class="hint" id="bhint"></span></div>
+      <div id="bfit" role="status"></div>
+      <button id="bstrong" class="wide" hidden></button>
+      <label class="tick" id="straightRow"><input type="checkbox" id="straight"> <span><b>Straight-cut gears</b>Race gears that whine. Stronger, but loud.</span></label>
+      <div id="gearNoise"><div class="f"><label>Gear whine volume: <output data-out="volGear"></output><input type="range" data-vol="volGear" min="0" max="250" step="5"></label></div></div>
+      <div id="boxNoise"><p class="hint" id="boxSays"></p><div class="f" id="volBoxF"><label>Shift sound volume: <output data-out="volBox"></output><input type="range" data-vol="volBox" min="0" max="250" step="5"></label></div><button class="wide" id="hearBox">Hear this gearbox</button></div>
+      <label class="tick adv" id="fRegear"><input type="checkbox" id="regear"> Match the gearing to the rev limit</label>
+  </details>
+  <details class="panel" id="pRevs"><summary><svg class="sym" aria-hidden="true"><use href="#i-pRevs"/></svg><span>Revs</span><b id="v-pRevs"></b></summary>
+      <div class="f"><label for="red">Rev limit: <output id="redo"></output></label><input type="range" id="red" min="50" max="180"></div>
+      <div class="f"><label for="lim">Rev limiter</label><select id="lim"><option value="fuel">Fuel cut (Honda bounce)</option><option value="spark">Spark cut (bounce, bangs)</option><option value="soft">Soft cut, holds steady</option><option value="gov" hidden disabled>Diesel, slow and soft</option></select><span class="hint" id="limhint"></span></div>
+      <div class="f" id="frate"><label for="limRate">Bounce speed: <output id="rateo"></output></label><input type="range" id="limRate" min="4" max="30"></div>
+      <div class="f" id="fdrop"><label for="limDrop">Bounce size: <output id="dropo"></output></label><input type="range" id="limDrop" min="100" max="800" step="50"></div>
+      <button class="wide" id="hearLim">Hear the limiter</button>
+      <div class="f"><label for="over">When you lift off</label><select id="over"><option value="fuelcut">Overrun fuel cut (quiet)</option><option value="burble">Burble (soft and deep)</option><option value="crackle">Crackle (small and sharp)</option><option value="bangs">Pops and bangs</option></select></div>
+      <button class="wide" id="hearOver">Hear it</button>
+  </details>
+  <details class="panel adv" id="pHybrid"><summary><svg class="sym" aria-hidden="true"><use href="#i-pHybrid"/></svg><span>Hybrid</span><b id="v-pHybrid"></b></summary>
+      <div class="f"><label for="hybrid">Electric motor</label><select id="hybrid"><option value="none">None</option><option value="assist">Hybrid assist (small motor)</option><option value="full">Full hybrid (big motor)</option><option value="lemans">Le Mans race hybrid</option></select><span class="hint" id="hhint"></span></div>
+      <span class="hint">The motor works when you are in gear. Eco and Boost buttons show on Drive.</span>
+  </details>
+  <details class="panel adv" id="pFeel"><summary><svg class="sym" aria-hidden="true"><use href="#i-pFeel"/></svg><span>Feel</span><b id="v-pFeel"></b></summary>
+      <div class="f"><label for="fly">Flywheel</label><select id="fly"><option value="heavy">Heavy</option><option value="stock">Standard</option><option value="light">Lightweight</option><option value="race">Race</option></select><span class="hint" id="flyhint"></span></div>
+      <div class="f" id="fMount"><label for="mount">Engine mounts</label><select id="mount"><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="solid">Solid</option></select><span class="hint" id="mounthint"></span></div>
+      <div class="f"><span>Engine temperature</span><div class="seg slide three" role="group" aria-label="Engine temperature"><button data-temp="freeze">Very cold</button><button data-temp="cold">Cold</button><button data-temp="warm">Warm</button></div><span class="hint">Cold idles high and rough, then settles in about a minute. Very cold is -20°C: it stutters and stops, so press Start 3 or 4 times.</span></div>
+      <button class="wide" id="hearStart" hidden>Hear it start</button>
+  </details>
+  </div>
+  <h2 class="group adv">Sound</h2>
+  <div class="list adv">
+  <details class="panel adv" id="pVoice"><summary><svg class="sym" aria-hidden="true"><use href="#i-pVoice"/></svg><span>Sound</span><b id="v-pVoice"></b></summary>
+      <div class="f"><label for="voice">Character</label><select id="voice"><option value="natural">Natural</option><option value="deep">Deep</option><option value="raspy">Raspy</option><option value="smooth">Smooth</option><option value="wild">Wild and lumpy</option></select></div>
+      <div class="f" id="fSeed"><button id="seedBtn" class="wide">New variation</button><span class="hint">Same engine, slightly different pipes and cylinders. You are on number <output id="seedo"></output>.</span></div>
+      <button class="wide ghost" id="seedBack">Back to number 1</button>
+  </details>
+  </div>
+  <p class="hint note simp">The engine sizes and power are from published figures. The app makes the sound itself, so it is close to the real car but not the same. We are not linked to any car maker.</p>
+  <div id="quiz" hidden></div>
+  <button id="goDrive" class="wide main">Start engine</button>
+</section>
+
+<div id="note" role="status" hidden></div>
+<dialog id="recipe" aria-label="Engine recipe"></dialog>
+<section id="settings" class="screen" hidden>
+  <h1 class="band">Engine settings</h1>
+  <div class="list">
+  <details class="panel" id="sLook" open><summary><svg class="sym" aria-hidden="true"><use href="#i-sLook"/></svg><span>Colour, dark mode and text</span><b id="v-sLook"></b></summary>
+  <div class="f"><span>Drawing style</span><div id="looks" class="seg" role="group" aria-label="Drawing style"><button data-look="comic">Comic</button><button data-look="real">Real</button></div></div>
+  <div id="modes" class="seg" role="group" aria-label="Light or dark"></div>
+  <div class="f"><span>Text style</span><div id="fonts" role="group" aria-label="Text style"></div></div>
+  <div id="colours" role="group" aria-label="Colour"></div>
+  </details>
+  <details class="panel" id="sDash"><summary><svg class="sym" aria-hidden="true"><use href="#i-sDash"/></svg><span>Dashboard</span><b id="v-sDash"></b></summary>
+  <label class="tick"><input type="checkbox" id="shake"> Shake the dashboard when revving</label>
+  <h3>Digital</h3>
+  <div id="facesD" class="faces" role="group" aria-label="Digital dashboards"></div>
+  <h3>Analogue</h3>
+  <div id="facesA" class="faces" role="group" aria-label="Analogue dashboards"></div>
+  </details>
+  <details class="panel" id="sUnits"><summary><svg class="sym" aria-hidden="true"><use href="#i-sUnits"/></svg><span>Units</span><b id="v-sUnits"></b></summary>
+      <div class="seg unitsets" role="group" aria-label="Units for a country"><button data-units="uk">UK</button><button data-units="eu">Europe</button><button data-units="us">USA</button></div>
+      <p class="hint">Pick a country, or set each one yourself.</p>
+      <div id="unitRows"></div>
+  </details>
+  <details class="panel" id="sSound"><summary><svg class="sym" aria-hidden="true"><use href="#i-pVoice"/></svg><span>Sound</span><b id="v-sSound"></b></summary>
+      <div class="f"><span>Sound model</span><div class="seg slide" role="group" aria-label="Sound model"><button data-real="1">New</button><button data-real="0">Old</button></div><span class="hint">Switch while revving high to hear the difference.</span></div>
+      <div class="f"><label for="ear">Where you listen from</label><select id="ear"><option value="outside">Behind the car</option><option value="cabin">Driver's seat</option><option value="tunnel">In a tunnel</option><option value="radio">Old radio</option></select></div>
+      <div class="f"><label>Main volume: <output data-out="vol"></output><input type="range" data-vol="vol" min="0" max="100" step="5"></label></div>
+      <div class="f"><label>Intake: <output data-out="volIn"></output><input type="range" data-vol="volIn" min="0" max="250" step="5"></label></div>
+      <div class="f"><label>Flutter and dump valve: <output data-out="volFlut"></output><input type="range" data-vol="volFlut" min="0" max="250" step="5"></label></div>
+      <div class="f"><label>Whine and whistle: <output data-out="whine"></output><input type="range" data-vol="whine" min="0" max="250" step="5"></label></div>
+      <div class="f"><label>Second turbo whoosh: <output data-out="volStage"></output><input type="range" data-vol="volStage" min="0" max="250" step="5"></label></div>
+      <div class="f"><label>Gearbox sounds: <output data-out="volBox"></output><input type="range" data-vol="volBox" min="0" max="250" step="5"></label></div>
+      <div class="f" hidden><label>Starter motor: <output data-out="volStart"></output><input type="range" data-vol="volStart" min="0" max="250" step="5"></label></div>
+      <div class="f"><label>Gear whine: <output data-out="volGear"></output><input type="range" data-vol="volGear" min="0" max="250" step="5"></label></div>
+      <button class="wide" data-back="levels">Restore sound levels</button>
+      <button class="wide ghost" data-undo="levels" hidden>Undo</button>
+  </details>
+  <details class="panel" id="sBuzz"><summary><svg class="sym" aria-hidden="true"><use href="#i-sBuzz"/></svg><span>Vibration</span><b id="v-sBuzz"></b></summary>
+      <p class="hint" id="buzzNo" hidden>This phone or browser cannot vibrate from here. An iPhone never lets a web page do it. Android phones can.</p>
+      <div id="buzzYes">
+      <label class="tick"><input type="checkbox" id="buzz"> Vibrate with the engine</label>
+      <label class="tick" id="fbuzzIdle"><input type="checkbox" id="buzzIdle"> Also at idle</label>
+      <span class="hint">At idle you feel the engine rock softly. Turn this off if it bothers you.</span>
+      <div class="f" id="buzzTry"><span>Try one</span><div class="feels"><button data-feel="idle">Idle</button><button data-feel="vtec">VTEC</button><button data-feel="flutter">Turbo flutter</button><button data-feel="shift">Gear change</button><button data-feel="limiter">Rev limiter</button><button data-feel="bang">Pops</button></div><span class="hint">Nothing? Check that the phone is not on silent or saving battery.</span></div>
+      </div>
+  </details>
+  <details class="panel" id="sPic"><summary><svg class="sym" aria-hidden="true"><use href="#i-sPic"/></svg><span>3D engine</span><b id="v-sPic"></b></summary>
+      <label class="tick"><input type="checkbox" id="move"> Turn the 3D engine with the revs</label>
+      <label class="tick"><input type="checkbox" id="realtime"> Real speed</label>
+      <span class="hint">Off: slow motion, 15 times slower than real. Twice the revs is twice the speed. On: true speed, so the parts flicker.</span>
+      <label class="tick"><input type="checkbox" id="prop"> Propeller on plane engines</label>
+  </details>
+  <details class="panel" id="sBack"><summary><svg class="sym" aria-hidden="true"><use href="#i-sBack"/></svg><span>Restore</span><b id="v-sBack">Put things back</b></summary>
+      <div class="f"><button class="wide" data-back="levels">Restore sound levels</button><span class="hint">Every volume goes back to standard.</span></div>
+      <div class="f"><button class="wide" data-back="car">Restore this engine</button><span class="hint">Your engine or car goes back to how it was before you tuned it.</span></div>
+      <div class="f"><button class="wide" data-back="all">Restore all settings</button><span class="hint">Everything on this page: sound, vibration, dashboard, 3D engine, colour and text. Your engine and saved builds stay.</span></div>
+      <button class="wide ghost" data-undo="" hidden>Undo</button>
+  </details>
+  </div>
+  <button id="whatsNew" class="wide" hidden>What’s new</button>
+  <p class="hint note">All sound is made live from your settings. No recordings. On a phone, turn silent mode off.</p>
+  <button id="secret" aria-label="Small face" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9.200v1.200M15 9.200v1.200M8 14.300c2 2.600 6 2.600 8 0"/></svg></button>
+</section>
+
+<section id="graphs" class="screen" hidden>
+  <h1 class="band">Graphs</h1>
+  <p class="hint simp">These lines show what your engine can do as it spins faster. The dot is you, right now. Touch a graph to read it.</p>
+  <p class="hint adv">Full throttle, estimated from your build. A hybrid includes its motor. The dot is where your revs are now. Touch a graph to read it.</p>
+  <button id="toUnits" class="wide">Change units</button>
+  <p class="hint" id="pubSay" hidden></p>
+  <p class="hint" id="nosSay" hidden></p>
+  <figure><figcaption><b>Power</b><i class="simp">How strong it is</i> <span id="v-hp"></span></figcaption><svg id="g-hp"></svg></figure>
+  <figure><figcaption><b>Torque</b><i class="simp">How hard it pulls</i> <span id="v-nm"></span></figcaption><svg id="g-nm"></svg></figure>
+  <figure id="f-bar"><figcaption><b>Boost</b><i class="simp">Extra air pushed in</i> <span id="v-bar"></span></figcaption><svg id="g-bar"></svg></figure>
+  <figure id="f-eco"><figcaption><b>Fuel economy</b><i class="simp">How far it goes on its fuel</i> <span id="v-eco"></span></figcaption><svg id="g-eco"></svg>
+    <p class="axis" id="ecoAxis">Steady speed</p><dl id="ecoRows"></dl><label class="eco">Show in <select id="ecoUnit"></select></label><p class="hint" id="ecoSay"></p></figure>
+  <figure><figcaption><b>Your revs, last 15 seconds</b> <span id="v-tr"></span></figcaption><svg id="g-tr"></svg></figure>
+  <details><summary>Show the numbers as a table</summary><table><thead><tr><th>rpm</th><th id="th-hp"></th><th id="th-nm"></th><th id="th-bar"></th></tr></thead><tbody id="tbl"></tbody></table></details>
+</section>
+
+<script src="three.min.js"></script><script src="units.js"></script><script src="engines.js"></script><script src="dsp.js"></script><script src="stages.js"></script><script src="econ.js"></script><script src="plumb.js"></script><script src="view.js"></script><script src="gauge.js"></script><script src="dials.js"></script><script src="dash.js"></script><script src="dash2.js"></script><script src="famous.js"></script><script src="famous-more.js"></script><script src="famous-race.js"></script><script src="app.js"></script><script src="extras.js"></script><script src="look.js"></script><script src="simple.js"></script><script src="holds.js"></script><script src="recipe.js"></script><script src="steps.js"></script><script src="sliders.js"></script><script src="buzz.js"></script><script src="vibe.js"></script>
+<script src="rider-lines.js"></script>
+<script src="rider.js"></script>
+</body>
+</html>
