@@ -93,6 +93,7 @@ const bars = rows => { const top = Math.max(...rows.map(r => r[1]), 1); return `
 const lines = rows => `<ul class="lines">${rows.map(([a, b, sum]) => `<li${sum ? ' class="sum"' : ''}><span>${sum ? `<b>${a}</b>` : a}</span><span>${b}</span></li>`).join('')}</ul>`;
 const spec = rows => `<dl class="spec">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 const ukPlate = p => `<span class="uk"><i>UK</i><span>${p}</span></span>`;
+PlateCheck.setup({ icon, tag, spec, lines, ukPlate });
 
 const picture = c => c.photo ? `<span class="pic photo"><img src="${c.photo.src}" alt="${c.name}. Stock photo of this model, not the car for sale." draggable="false" loading="lazy"></span>` : drawing(c);
 const drawing = c => `<span class="pic">${CarArt.svg(c.id, c.colour, c.name)}</span>`;
@@ -244,8 +245,8 @@ const screens = {
       <button class="btn">${icon('search')}Check this car</button></form>
       <button type="button" class="btn alt" id="snap">${icon('camera')}Use a photo</button></section>
     <div id="noplate" class="card" role="status" hidden></div><input id="photo" type="file" accept="image/*" capture="environment" hidden><div id="shot" class="card stack" hidden></div>
-    <h2>What you will see</h2><ul class="card" style="gap:16px">${[['ULEZ', 'Pass or fail, and the charge'], ['Faults', 'What to check, and MOT history'], ['True cost', 'Your first year, all in'], ['Tuning', 'Stages 1 to 3']].map(([a, b]) => `<li class="row" style="gap:14px"><span class="dot" style="background:var(--field)">${icon(TABS.find(t => t[1] === a)[2])}</span><span><b>${a}</b><br><span class="soft">${b}</span></span></li>`).join('')}</ul>
-    <p class="small soft">In this mock-up, only example plates work, such as EX00 CAA. Your photo stays on your phone.</p>`],
+    <h2>What you will see</h2><ul class="card" style="gap:16px">${[['ULEZ', 'Pass or fail, and the charge'], ['Faults', 'MOT history, and what to notice']].map(([a, b]) => `<li class="row" style="gap:14px"><span class="dot" style="background:var(--field)">${icon(TABS.find(t => t[1] === a)[2])}</span><span><b>${a}</b><br><span class="soft">${b}</span></span></li>`).join('')}</ul>
+    ${PlateCheck.samples()}<p class="small soft">Your photo stays on your phone.</p>`],
   settings: () => ['Settings', `<section class="card"><h2 id="mode-h">Light or dark</h2><div class="seg" role="group" aria-labelledby="mode-h">${modeBody()}</div></section>
     <section class="card"><h2 id="colour-h">App colour</h2><div class="themes" role="group" aria-labelledby="colour-h">${themeBody()}</div></section>
     <section class="card"><h2 id="font-h">Text style</h2><div class="fonts" role="group" aria-labelledby="font-h">${fontBody()}</div></section>
@@ -254,6 +255,7 @@ const screens = {
       ${slider('miles', 'Miles you drive a year', 1000, 20000, 500, S.own.miles, num)}
       ${slider('days', 'Days a week in the ULEZ', 0, 7, 1, S.own.days, String)}
       ${toggle('motion', 'Screen movement', S.motion)}</form>
+    ${PlateCheck.keyCard()}
     <a class="nudge" href="#/engines">${icon('engine')}<span><b>Engine settings</b><small>Shake and sound are in the engine lab</small></span>${icon('next')}</a>
     <section class="card"><h2>Start again</h2><p>Clears saved cars, filters and your figures on this phone.</p><button type="button" class="btn alt" data-wipe>Clear my data</button></section>
     <section class="card"><h2>About</h2><p>This is a mock-up. Cars, prices and figures are examples.</p>${CARS.some(c => c.photo) ? '<a class="credit" href="#/credits">Photo credits</a>' : ''}</section>`],
@@ -322,13 +324,14 @@ const route = () => {
   const [page, id, tab] = location.hash.replace(/^#\/?/, '').split('/');
   const car = page === 'car' && CARS.find(c => c.id === id);
   if (car) return { page: 'car', car, tab: panels[tab] ? tab : 'overview' };
+  if (page === 'check') return { page, reg: id || '' };
   return { page: screens[page] ? page : 'garage' };
 };
 const enter = el => { if (still()) return; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); };
 const render = () => {
   const r = route(), same = last && r.page === 'car' && last.car === r.car;
   if (sheet.open) sheet.close();
-  if (r.page !== 'car') from = NAV.some(n => n[0] === r.page) ? r.page : { swipe: 'search', pick: 'search', compare: 'garage', credits: 'settings', settings: from === 'settings' ? 'garage' : from }[r.page];
+  if (r.page !== 'car') from = NAV.some(n => n[0] === r.page) ? r.page : { swipe: 'search', pick: 'search', compare: 'garage', credits: 'settings', check: 'plate', settings: from === 'settings' ? 'garage' : from }[r.page];
   document.documentElement.classList.toggle('calm', !S.motion);
   if (same) {
     for (const b of view.querySelectorAll('[data-tab]')) { const on = b.dataset.tab === r.tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
@@ -337,15 +340,16 @@ const render = () => {
     const top = $('#panel').offsetTop - $('#top').offsetHeight - $('.tabs').offsetHeight - 16;
     if (scrollY > top) scrollTo(0, top);
   } else {
-    const [t, html] = r.page === 'car' ? carPage(r.car, r.tab) : screens[r.page]();
+    const [t, html] = r.page === 'car' ? carPage(r.car, r.tab) : r.page === 'check' ? PlateCheck.page(r.reg) : screens[r.page]();
     title.textContent = t; view.innerHTML = html; view.dataset.tab = r.tab || ''; view.className = FRAMED.includes(r.page) ? 'full' : '';
     document.body.className = r.page === 'car' ? 'oncar' : FRAMED.includes(r.page) ? 'framed' : '';
-    side.innerHTML = r.page === 'car' ? saveBtn(r.car) : FRAMED.includes(r.page) ? '' : `<span class="note">Example data</span>${['settings', 'compare', 'credits'].includes(r.page) ? '' : `<a class="round" href="#/settings" aria-label="Settings">${icon('sliders')}</a>`}`;
+    side.innerHTML = r.page === 'car' ? saveBtn(r.car) : FRAMED.includes(r.page) ? '' : `${r.page === 'check' ? '' : '<span class="note">Example data</span>'}${['settings', 'compare', 'credits'].includes(r.page) ? '' : `<a class="round" href="#/settings" aria-label="Settings">${icon('sliders')}</a>`}`;
     document.title = t + ' | Car Finder';
     if (last) { scrollTo(0, 0); title.focus({ preventScroll: true }); }
     enter(view); countUp(view);
+    if (r.page === 'check') PlateCheck.fill();
   }
-  back.hidden = !['car', 'compare', 'credits', 'settings'].includes(r.page);
+  back.hidden = !['car', 'check', 'compare', 'credits', 'settings'].includes(r.page);
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#/${k}"${k === from ? ' aria-current="page"' : ''}><span>${icon(i)}</span>${t}</a>`).join('');
   last = r; measure();
 };
@@ -367,8 +371,9 @@ const checkPlate = text => {
   const p = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const c = CARS.find(x => x.plate.replace(' ', '') === p);
   if (c) { location.hash = `#/car/${c.id}/overview`; return; }
+  if (PlateCheck.looksReal(p)) { location.hash = '#/check/' + p; return; }
   const box = $('#noplate'); box.hidden = false;
-  box.innerHTML = `<h2>No example car has that plate</h2><p>The mock-up only knows example plates. Try one of these:</p><div class="row wrap">${CARS.slice(0, 4).map(x => `<a class="plain" href="#/car/${x.id}/overview" aria-label="${x.name}">${ukPlate(x.plate)}</a>`).join('')}</div>`;
+  box.innerHTML = `<h2>Check the plate</h2><p>That does not look like a UK number plate. Check each letter and number, or try an example car:</p><div class="row wrap">${CARS.slice(0, 4).map(x => `<a class="plain" href="#/car/${x.id}/overview" aria-label="${x.name}">${ukPlate(x.plate)}</a>`).join('')}</div>`;
   box.scrollIntoView({ block: 'nearest' });
 };
 const refreshSearch = () => { keep(); history_ = []; const r = $('#results'); if (r && last.page === 'search') r.innerHTML = searchResults(); const b = $('#showcars'); if (b) b.textContent = 'Show ' + carsWord(findCars().length); const n = $('#areanote'); if (n) n.textContent = areaNote(); const q = $('#q'); if (q && q.value !== S.f.q) q.value = S.f.q; };
@@ -400,7 +405,7 @@ document.addEventListener('click', ev => {
   else if (d.drop) { S.f[d.drop] = DEFAULTS_OFF[d.drop]; refreshSearch(); }
   else if ('wipe' in d) {
     if (!d.sure) { d.sure = 1; b.textContent = 'Press again to clear'; return; }
-    try { for (const k of ['carfinder', 'car-app-colour', 'car-app-mode', 'car-app-font', 'car-app-livery', 'car-app-accent', 'car-app-trim']) localStorage.removeItem(k); } catch { /* storage is off */ }
+    try { for (const k of ['carfinder', 'car-app-colour', 'car-app-mode', 'car-app-font', 'car-app-livery', 'car-app-accent', 'car-app-trim']) localStorage.removeItem(k); PlateCheck.forget(); } catch { /* storage is off */ }
     location.hash = '#/garage'; location.reload();
   } else if (b.id === 'filters') { sheet.innerHTML = filterSheet(); sheet.showModal(); }
   else if ('close' in d) sheet.close();

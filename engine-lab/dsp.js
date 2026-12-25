@@ -254,7 +254,7 @@ const DZ = { car: { red: .68, idle: 1, up: .5, fall: 1.2, thump: .85, knock: .62
 // Diesel burn. Nothing here has a pitch of its own: the push follows the crank, so it moves with the revs, and every knock is a short burst of noise
 // with its own colour. Measured: combustion noise lies at about 500 to 3500 Hz and a real, bolted-up block hardly rings. Mix and spread are my own settings.
 // hunt = slow waves a second at the rev limit, wave = how far the revs dip in each one (part of the limit)
-// The owner heard metal ringing in it (25 Dec 2026), so the knock is a dull thud now: slow attack, nearly one colour, three filters that take the top off.
+// Metal ringing was heard in it, so the knock is a dull thud now: slow attack, nearly one colour, three filters that take the top off.
 // Valve taps, intake note and most of the turbo whistle are left out on a diesel. Do not add sharp clicks or narrow filters here again
 // sharp = attack of the knock in ms, ring = how long it lasts in ms, spread = how much the knocks differ, gear = noise of the gear train and pump
 class Burn {
