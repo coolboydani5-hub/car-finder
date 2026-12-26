@@ -34,7 +34,7 @@
  & .band::after{content:"";position:absolute;inset:0 0 0 45%;background:var(--dots);-webkit-mask:linear-gradient(100deg,transparent 20%,#000);mask:linear-gradient(100deg,transparent 20%,#000);pointer-events:none;z-index:-1}
  & .stage{background:var(--dots),var(--colour);border-bottom:var(--bw) solid var(--inkc)}& .stage::before{content:"";position:absolute;inset:0;background:linear-gradient(200deg,var(--colour) 38%,transparent 88%)}
  & body.side .stage::before{display:none}& body.side.centre3d #cv{background:var(--colour);border:var(--bw) solid var(--inkc)}& body.side .head{border-bottom:var(--bw) solid var(--inkc)}
- & :is(#moreBtn,#viewBtn,#sideExit,#swap,#closeCard,#moreClose){background:#0b0c12!important;border:0;box-shadow:0 0 0 2px #fff!important}
+ & :is(#moreBtn,#viewBtn,#soundBtn,#sideExit,#swap,#closeCard,#moreClose){background:#0b0c12!important;border:0;box-shadow:0 0 0 2px #fff!important}
  & #camchip{border:var(--bw) solid var(--inkc)}& #toast,& #riderSay{border:var(--bw) solid var(--inkc);box-shadow:var(--drop)}& #toast{background:#fff;color:#0b0c12}
  & #more{border-top:var(--bw) solid var(--inkc)}
  & #stepNav{background:var(--pageend);border-top:var(--bw) solid var(--inkc);padding-top:12px}& .steps i,& #stepHead i{border:1.5px solid var(--inkc)}

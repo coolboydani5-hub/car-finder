@@ -7,7 +7,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 class DragCar extends G.EngineSim {
   // not called ready(): the engine model keeps a number with that name, and it would replace this function after a brake boost
   prepare(o) { // heat: how warm the tyres are, 0 to 1. tyres: the garage level, 0 to 3
-    this.msg({ reset: 1 }); this.start(true); Object.assign(this, { ready: 0, heavy: 1, climb: 0, mud: 0, d: 0, gone: false, t0: 0, heat: 0, tyres: 0, slide: 0, kickT: 9, launch_: '', times: {}, speeds: {}, over_: 0, blown: false, grades: [], end: 0, finish: 0, bottle: 1, nos: false, dens: 1, nose: 0, noseV: 0, tremble: 0, thump: 0, ground: 1, perk: {}, foot: false, footT: 0, lag: 0, brake: 0 }, o);
+    const { key, ...rest } = o; this.msg({ reset: 1 }); this.start(!key); Object.assign(this, { ready: 0, heavy: 1, climb: 0, mud: 0, d: 0, gone: false, t0: 0, heat: 0, tyres: 0, slide: 0, kickT: 9, launch_: '', times: {}, speeds: {}, over_: 0, blown: false, grades: [], end: 0, finish: 0, bottle: 1, nos: false, dens: 1, nose: 0, noseV: 0, tremble: 0, thump: 0, ground: 1, perk: {}, foot: false, footT: 0, lag: 0, brake: 0 }, rest);
   }
   zone() { const n = this.gear; return n && this.c.best && !this.c.auto ? this.c.best[n - 1] || 0 : 0; }
   // brake boosting: first gear, brake on and gas on. The car stands still while the turbo builds pressure
@@ -63,7 +63,7 @@ class DragCar extends G.EngineSim {
 class DragRace {
   constructor(fs) { this.fs = fs; this.me = new DragCar(fs); this.foe = new DragCar(fs); this.foe.bang = function (a) { this.bn = (this.bn || 0) + 1; this.ba = a; }; /* seen, but not heard */ this.phase = 'idle'; this.step = .5; this.clock = -9; this.length = 1320 * FT; this.vol = .6; this.ai = { react: .3, miss: .02, start: 0 }; }
   msg(m) {
-    if (m.race) { const r = m.race; this.length = r.length; this.ai = r.ai; this.me.set(r.me); this.foe.set(r.foe); this.me.prepare({ tyres: r.tyres || 0, ground: r.surface || 1, dens: r.dens || 1, perk: r.perk || {}, heavy: r.heavy || 1, climb: r.climb || 0, mud: r.soft || 0 }); this.step = r.step || .5; this.horn = !!r.horn; this.foe.prepare({ heat: r.ai.heat, tyres: r.ai.tyres || 0, ground: r.foeSurface || r.surface || 1, dens: r.foeDens || 1, heavy: r.foeHeavy || 1, climb: r.climb || 0, mud: r.soft || 0 }); this.clock = -99; this.phase = 'warm'; this.burn = false; this.lit = 0; this.band = .5; this.t = 0; this.how = ''; this.n = 0; this.rest = false; return; }
+    if (m.race) { const r = m.race; this.length = r.length; this.ai = r.ai; this.me.set(r.me); this.foe.set(r.foe); this.me.prepare({ key: r.key, tyres: r.tyres || 0, ground: r.surface || 1, dens: r.dens || 1, perk: r.perk || {}, heavy: r.heavy || 1, climb: r.climb || 0, mud: r.soft || 0 }); this.step = r.step || .5; this.horn = !!r.horn; this.foe.prepare({ heat: r.ai.heat, tyres: r.ai.tyres || 0, ground: r.foeSurface || r.surface || 1, dens: r.foeDens || 1, heavy: r.foeHeavy || 1, climb: r.climb || 0, mud: r.soft || 0 }); this.clock = -99; this.phase = 'warm'; this.burn = false; this.lit = 0; this.band = .5; this.t = 0; this.how = ''; this.n = 0; this.rest = false; return; }
     if (m.line) { this.phase = 'line'; this.clock = -(m.line); this.me.msg({ slider: 0 }); return; } // seconds until green
     if (m.burn != null) { this.burn = !!m.burn; return; }
     if (m.tone) { this.beep(m.tone); return; }

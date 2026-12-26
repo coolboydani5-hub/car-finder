@@ -116,6 +116,30 @@ class Burp {
 // the starter motor: a small gear turns the big ring gear on the flywheel. Its note follows the engine, so it dips each time a cylinder squeezes
 const CRANKS = { hybrid: { rpm: 950, dur: .5, teeth: 0, lv: .25 }, small: { rpm: 330, dur: .5, teeth: 96, lv: .8 }, race: { rpm: 290, dur: .6, teeth: 118, lv: 1 }, car: { rpm: 235, dur: .75, teeth: 132, lv: 1 }, diesel: { rpm: 205, dur: .95, teeth: 129, lv: 1.15 }, truck: { rpm: 145, dur: 1.3, teeth: 113, lv: 1.35 }, giant: { rpm: 85, dur: 1.9, teeth: 150, lv: 1.3 } };
 const crankOf = c => CRANKS[c.hybrid === 'full' ? 'hybrid' : c.litres > 16 ? 'giant' : c.diesel ? (c.litres > 5.5 ? 'truck' : 'diesel') : c.litres < .9 ? 'small' : c.red > 8800 ? 'race' : 'car'];
+// Switching the engine off. The spark or the fuel stops, but the heavy parts keep turning. Every squeeze of air slows them more, until one squeeze is too strong.
+// Then the engine rocks back and forth and stands still. Hot metal ticks as it cools.
+// T = seconds from idle to standing still, C = the lowest speed that still gets over a squeeze, thud = how hard it shakes, hz = pitch of the shake, sway = rocks a second
+const STOPS = { hybrid: { T: .5, C: 170, thud: .25, hz: 74, sway: 6 }, small: { T: .5, C: 210, thud: .4, hz: 96, sway: 7.5 }, race: { T: .55, C: 210, thud: .65, hz: 82, sway: 7 }, car: { T: .95, C: 185, thud: .6, hz: 70, sway: 5.4 }, diesel: { T: 1.05, C: 235, thud: 1.75, hz: 60, sway: 4.8 }, truck: { T: 1.7, C: 170, thud: 2, hz: 50, sway: 3.6 }, giant: { T: 2.7, C: 95, thud: 1.2, hz: 45, sway: 2.7 } };
+class Rest {
+  constructor(fs) { this.fs = fs; this.on = false; this.a = new Peak(); this.b = new Peak(); this.puff = new LP().f(420, fs); this.puff2 = new LP().f(90, fs); this.air = new Peak().set(2100, .6, fs); this.air2 = new LP().f(5200, fs); this.key = new Peak().set(1900, 2.5, fs); this.ping = [0, 1, 2].map(() => ({ y1: 0, y2: 0, c: 0, d: 0 })); this.low = this.low2 = this.gas = this.click = this.hiss = this.hissTo = this.heat = this.hum = this.humP = this.live = 0; }
+  begin(K, c, rpm, n, heat) { const S = STOPS[K], few = Math.pow(4 / Math.max(1, n), .3); this.S = S; this.on = true; this.rock = -1; this.base = rpm; this.t = 0; this.C = Math.min(S.C * few * (c.kind === 'wankel' ? .45 : 1), c.idle * .5); this.thud = S.thud * clamp(few, .55, 1.3) * (c.kind === 'wankel' ? .3 : 1) * ({ soft: .7, medium: 1, hard: 1.2, solid: 1.35 }[c.mount] || 1); this.a.set(S.hz, 2.2, this.fs); this.b.set(S.hz * 2.7, 1.6, this.fs); this.click = K === 'hybrid' ? .1 : .22; this.beats = 0; this.last = 1; this.heat = heat; this.next1 = 1.1 + Math.random(); this.truck = K === 'truck' ? .55 : 0; this.hum = K === 'hybrid' ? 1 : 0; this.humP = 0; this.T = S.T * ({ heavy: 1.3, stock: 1, light: .75, race: .55 }[c.fly] || 1); this.live = 1; }
+  end() { this.on = false; this.rock = -1; this.truck = 0; this.heat = 0; this.hissTo = 0; this.live = 0; }
+  // the turning part, 1 step of dt. turn = where the crank is, from 0 to 1 between two squeezes. Gives back the revs
+  step(dt, turn, idle, tell) { this.t += dt; const S = this.S;
+    if (this.rock < 0) { this.base = Math.max(0, this.base - idle / this.T * (.5 + .75 * this.base / idle) * dt); const sq = .5 + .5 * Math.cos(TAU * turn), C = this.C, near = clamp((idle * .95 - this.base) / (idle * .95 - C), 0, 1);
+      if (sq > .5 && this.last <= .5 && near > .05) { const k = near * this.thud; this.low = Math.max(this.low, .5 * k); this.gas = Math.max(this.gas, .5 * near); if (k > .25) tell(k * .6); } this.last = sq;
+      if (this.base <= C) { this.rock = 0; this.beats = 0; return 0; } return Math.sqrt(Math.max(400, this.base * this.base - C * C * sq)); }
+    if (this.rock < 1.2) { this.rock += dt; const at = this.beats / (2 * S.sway); if (this.beats < 4 && this.rock >= at) { const k = this.thud * [1, .62, .3, .13][this.beats]; this.low = Math.max(this.low, k); this.gas = Math.max(this.gas, .35 * k); if (k > .15) tell(Math.min(1, k)); this.beats++; }
+      if (this.truck && this.rock > this.truck) { this.truck = 0; this.hissTo = 1; } return 0; }
+    // cooling: quick ticks at first, then slower and slower. Only after the engine has worked
+    this.heat *= Math.exp(-dt / 11); if (this.heat > .06) { this.next1 -= dt; if (this.next1 <= 0) { this.next1 = (.12 + .5 * Math.random() + (Math.random() < .3 ? .6 : 0)) / Math.sqrt(this.heat); const p = this.ping[Math.random() * 3 | 0], f = 2100 + 2500 * Math.random(), q = Math.exp(-1 / ((.006 + .012 * Math.random()) * this.fs)); p.c = 2 * q * Math.cos(TAU * f / this.fs); p.d = q * q; p.y1 += Math.sin(TAU * f / this.fs) * (.012 + .03 * Math.random()) * (.4 + .6 * this.heat); } }
+    else if (!this.hissTo && this.hiss < .001) this.on = false; return 0; }
+  next(nz, nz2) { const fs = this.fs; let o = 0; this.low2 += (this.low - this.low2) * 420 / fs; this.low *= 1 - 26 / fs; this.gas *= 1 - 17 / fs; this.click *= 1 - 420 / fs;
+    const n = this.puff.p(nz); o += (this.a.p(nz * this.low2) * 5 + this.b.p(nz2 * this.low2) * 1.5) + (n - this.puff2.p(n)) * this.gas * .55 + this.key.p(nz2 * this.click) * 1.6;
+    if (this.hissTo || this.hiss > .001) { this.hiss += (this.hissTo - this.hiss) * (this.hissTo ? 70 : 5) / fs; if (this.hiss > .9) this.hissTo = 0; o += (this.air.p(nz) * .5 + this.air2.p(nz2) * .1) * this.hiss * .55; }
+    if (this.hum > .002) { this.hum *= 1 - 4.5 / fs; this.humP = (this.humP + (70 + 130 * this.hum) / fs) % 1; o += Math.sin(this.humP * TAU) * this.hum * .03; }
+    for (const p of this.ping) if (p.y1 || p.y2) { const y = p.c * p.y1 - p.d * p.y2; p.y2 = p.y1; p.y1 = Math.abs(y) < 1e-7 ? 0 : y; o += y; } return o; }
+}
 class Starter {
   constructor(fs) { const P = (f, q) => new Peak().set(f, q, fs); this.fs = fs; this.a = P(760, .8); this.b = P(2300, .9); this.th = P(105, 1.5); this.ck = [P(1250, 5), P(2650, 6)]; this.p = [0, 0, 0]; this.lv = this.to = this.hz = this.low = this.click = this.ld = this.load = this.again = this.m = 0; this.free = false; }
   // two knocks: the magnet throws the small gear forward, then the teeth drop in
@@ -314,7 +338,7 @@ class Tutu { // soft puffs of air, one after another. Nothing here rings: each p
     let y = this.l2.p(this.l1.p(nz)); y -= this.hp.p(y); let w = this.th2.p(this.th.p(e)); w -= this.dc.p(w); // air, and the soft push of each puff
     return (y * (.12 + 1.65 * e) + w * .95) * this.a * left * Math.min(1, this.t * 16); }
 }
-const AIRCAP = globalThis.AIRCAP || .55; // turbo air noise: at most this share of the engine's own level
+const AIRCAP = globalThis.AIRCAP || .36; // turbo air noise: at most this share of the engine's own level
 const TUT = 1.9;
 const WORKS = .26, BURP = 1.5; // gearbox clunks and hums, and the shift burp in the exhaust
 const COG = .19, POPL = 1, WOOSH = 1.25, BARK = 3.3, SUCK = .85, FLUT = 2.9; // level of the flutter against the engine
@@ -341,6 +365,80 @@ const SHN = 170, fitShape = (c, pub) => { const two = vvtOf(c) === 'lift', at = 
 const trimAt = (c, x, cam = 1) => { if (!c.shape) return 1; const i = clamp((x - .15) / .85, 0, 1) * SHN, a = Math.floor(i), f = s => s[a] + ((s[a + 1] ?? s[a]) - s[a]) * (i - a), [s, b] = c.shape; return b ? f(s) * (1 - cam) + f(b) * cam : f(s); };
 function curve(c, n = 60) { const A = airOf(c), xc = c.hand || .5; return Array.from({ length: n + 1 }, (_, i) => { const x = .15 + .85 * i / n, s = (A.t || []).map((t, k) => wake(t, x) * (A.seq ? seqGate(k, x, xc, A.add) : 1)), w = (A.hand ? 1 - clamp((x - xc) / .06 + .5, 0, 1) : c.clutch && c.scOut < 1 ? 1 - clamp((x - c.scOut) / .03 + .5, 0, 1) : 1) * (A.sc && c.clutch ? clamp((x - c.scIn) / .03 + .5, 0, 1) : 1), bar = mix(A, c.bar || 0, s, x, xc, A.sc ? w * scPart(c, x) : 0), gas = baseNm(c) * breathe(c, x, x >= (c.vvtAt || .6) ? 1 : 0) * trimAt(c, x, x >= (c.vvtAt || .6) ? 1 : 0) * (1 + bar * .85), h = HY[c.hybrid], nm = gas + (h ? motorNm(h, x * c.red, gas) : 0); return { rpm: x * c.red, nm, hp: nm * x * c.red / 7120.9, bar }; }); }
 
+// Second order filter: low pass, high pass, bell or shelf
+class BQ { constructor() { this.x1 = this.x2 = this.y1 = this.y2 = 0; this.b0 = 1; this.b1 = this.b2 = this.a1 = this.a2 = 0; }
+  set(type, f, q, fs, db) { const w = TAU * Math.min(f, fs * .45) / fs, c = Math.cos(w), al = Math.sin(w) / (2 * q), A = Math.pow(10, (db || 0) / 40); let b0, b1, b2, a0, a1, a2;
+    if (type === 'lp') { b1 = 1 - c; b0 = b2 = b1 / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; } else if (type === 'hp') { b1 = -1 - c; b0 = b2 = -b1 / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+    else if (type === 'bell') { b0 = 1 + al * A; b1 = a1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a2 = 1 - al / A; } else if (type === 'bp') { b0 = al; b1 = 0; b2 = -al; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+    else { const k = 2 * Math.sqrt(A) * al, p = A + 1, m = A - 1; b0 = A * (p + m * c + k); b1 = -2 * A * (m + p * c); b2 = A * (p + m * c - k); a0 = p - m * c + k; a1 = 2 * (m - p * c); a2 = p - m * c - k; }
+    this.b0 = b0 / a0; this.b1 = b1 / a0; this.b2 = b2 / a0; this.a1 = a1 / a0; this.a2 = a2 / a0; return this; }
+  p(x) { const y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2; this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y; return y; } }
+// A gentle compressor for one part of the sound. It only turns down what is above the level, so quiet and loud stay different
+class Press { constructor(fs, level, ratio, attack, release) { this.lv = level; this.k = 1 - 1 / ratio; this.up = 1 - Math.exp(-1 / (attack * fs)); this.dn = 1 - Math.exp(-1 / (release * fs)); this.e = 0; this.g = 1; this.n = 0; }
+  gain(v) { v = Math.abs(v); this.e += (v - this.e) * (v > this.e ? this.up : this.dn); if (++this.n > 15) { this.n = 0; this.g = this.e > this.lv ? Math.pow(this.lv / this.e, this.k) : 1; } return this.g; } }
+// The mixing desk. The sound is split in three. Lows run down the centre, dry and firm. Mids carry the body, a little wide. Highs are de-essed and spread wide.
+// Each part gets light compression, then a master tone, a small room and a soft ceiling.
+const DR = { mix: .6, base: .8, load: 1.6 }, MIXP = { cut: .32, mud: 4, body: 4.8, low: 1.05, high: 1.95, punch: 1.6, room: .16 }, MIXD = { cut: .3, mud: 3, body: .8, low: 1.25, high: .6, punch: .15, room: .12 };
+const LOWCUT = 150, HIGHCUT = 2100;
+class Mix {
+  constructor(fs) { const F = (t, f, q = .7071, db) => new BQ().set(t, f, q, fs, db); this.fs = fs;
+    this.loA = F('lp', LOWCUT); this.loB = F('lp', LOWCUT); this.clear = F('hp', 28); this.clear2 = F('hp', 28);
+    this.m = ['hp', 'hp', 'lp', 'lp'].map((t, i) => F(t, i < 2 ? LOWCUT : HIGHCUT)); this.s = ['hp', 'hp', 'lp', 'lp'].map((t, i) => F(t, i < 2 ? LOWCUT : HIGHCUT)); this.hm = [F('hp', HIGHCUT), F('hp', HIGHCUT)]; this.hs = [F('hp', HIGHCUT), F('hp', HIGHCUT)];
+    this.phone = F('hp', 170); this.phoneTop = F('lp', 520); this.mud = F('bell', 270, .9); this.body = F('bell', 850, .7); this.bodyS = F('bell', 850, .7);
+    this.essA = F('hp', 3000); this.essB = F('lp', 7500); this.ess = 0; this.essG = 1; this.near = 0; this.air = F('shelf', 7000, .7, -3); this.airS = F('shelf', 7000, .7, -3);
+    this.pl = new Press(fs, .3, 1.8, .06, .16); this.pm = new Press(fs, .3, 1.6, .035, .14); this.ph = new Press(fs, .1, 1.8, .012, .09);
+    this.fast = this.slow = 0; this.tone = -1; this.roomIn = F('hp', 320);
+    const N = ms => Math.max(8, Math.round(ms * fs / 1000)); this.i = 0; this.tap = new Float32Array(8192); this.tn = [11.3, 17.9, 26.7, 38.1, 49.3].map(N); this.tail = [0, 1, 2, 3].map(() => new Float32Array(8192)); this.tl = [29.7, 37.1, 41.9, 47.3].map(N); this.d0 = this.d1 = this.d2 = this.d3 = 0; this.wide = new Float32Array(8192); this.wn = N(9); this.live = 1e-18; this.L = this.R = 0; }
+  // fire = how many bangs a second. x = revs from 0 to 1. The low cut follows the engine, so there is never rumble below the note it plays
+  tune(fire, x, load, o) { const key = Math.round(fire / 4) + Math.round(x * 40) * 1e4 + Math.round(load * 12) * 1e7; if (key === this.tone) return; this.tone = key; const fs = this.fs, top = clamp(x, 0, 1);
+    const cut = clamp(fire * o.cut, 24, 125); this.clear.set('hp', cut, .75, fs); this.clear2.set('hp', cut * .8, .6, fs);
+    this.mud.set('bell', 270, .9, fs, -o.mud * (.35 + .65 * top)); const b = o.body * (.35 + .65 * top) * (.5 + .5 * load); this.body.set('bell', 780 + 420 * top, .65, fs, b); this.bodyS.set('bell', 780 + 420 * top, .65, fs, b);
+    this.low = o.low * (1 - .35 * top); this.high = o.high * (.6 + .4 * load); this.punch = o.punch * clamp(1.25 - fire / 260, 0, 1); }
+  next(l, r) { const fs = this.fs, M = (l + r) * .5, S = (l - r) * .5;
+    let lo = this.loB.p(this.loA.p(M)); const m = this.m, s = this.s; let mm = m[1].p(m[0].p(M)), ss = s[1].p(s[0].p(S)); let hm = this.hm[1].p(this.hm[0].p(mm)), hs = this.hs[1].p(this.hs[0].p(ss)); mm = m[3].p(m[2].p(mm)); ss = s[3].p(s[2].p(ss));
+    // lows: centre only. A phone speaker cannot play them, so a trace of their overtones is added. The ear fills in the deep note
+    lo = this.clear2.p(this.clear.p(lo)); lo *= this.pl.gain(lo) * this.low; const g = Math.tanh(lo * 3.2 + .35) - .3364, over = this.phoneTop.p(this.phone.p(g)) * .22;
+    // mids: a sharper front on every bang while they are slow enough to hear one by one
+    const v = Math.abs(mm) + Math.abs(lo) * .5; this.fast += (v - this.fast) * (v > this.fast ? 900 / fs : 120 / fs); this.slow += (v - this.slow) * 28 / fs; const hit = 1 + this.punch * clamp((this.fast - this.slow) / (this.slow + .02), -.25, 1);
+    mm = this.body.p(this.mud.p(mm)); ss = this.bodyS.p(ss); let c = this.pm.gain(mm) * hit * (1 + (hit - 1) * .6); mm *= c; ss *= c * .55;
+    // highs: the de-esser listens at 3,000 to 7,500 Hz and turns the highs down only when they stick out over the mids
+    const e = Math.abs(this.essB.p(this.essA.p(hm))); this.ess += (e - this.ess) * (e > this.ess ? 500 / fs : 45 / fs); this.near += (Math.abs(mm) - this.near) * 40 / fs; const want = this.ess > this.near * .3 + .004 ? Math.pow((this.near * .3 + .004) / this.ess, .7) : 1; this.essG += (want - this.essG) * 250 / fs;
+    c = this.ph.gain(hm) * this.essG * this.high * (1 + (hit - 1) * .6); hm = this.air.p(hm) * c; hs = this.airS.p(hs) * c * 1.5; const at = this.i = this.i + 1 & 8191, d = this.wide[at - this.wn & 8191]; this.wide[at] = hm; hs += d * .3;
+    // a small room, highs and mids only. The lows stay dry
+    this.live = -this.live; const t = this.tap, n = this.tn; t[at] = this.roomIn.p(mm + hm) + this.live; const e0 = .5 * t[at - n[0] & 8191], e1 = .42 * t[at - n[1] & 8191], e2 = .33 * t[at - n[2] & 8191], e3 = .25 * t[at - n[3] & 8191], e4 = .18 * t[at - n[4] & 8191], ea = e0 + e2 + e4, eb = e1 + e3, el = ea + eb * .45, er = eb + ea * .45;
+    const T = this.tail, k = this.tl, o0 = T[0][at - k[0] & 8191], o1 = T[1][at - k[1] & 8191], o2 = T[2][at - k[2] & 8191], o3 = T[3][at - k[3] & 8191], h = (o0 + o1 + o2 + o3) * .5, inp = (el + er) * .35;
+    this.d0 += (o0 - h - this.d0) * .38; this.d1 += (o1 - h - this.d1) * .38; this.d2 += (o2 - h - this.d2) * .38; this.d3 += (o3 - h - this.d3) * .38; T[0][at] = inp + this.d0 * .74; T[1][at] = inp + this.d1 * .74; T[2][at] = inp + this.d2 * .74; T[3][at] = inp + this.d3 * .74;
+    const mid = lo + over + mm + hm, side = ss + hs, w = this.room; this.L = mid + side + w * (el * .55 + (o0 + o2) * .4); this.R = mid - side + w * (er * .55 + (o1 + o3) * .4); } }
+// The sound studio: extra effects after the mixing desk. The sound is heard as six bands, two lows, two mids and two highs, and every effect has its own amount for each band.
+// exp = dimension expander, echo, delay, ess = de-esser, noise = a soft noise that follows the engine. With everything at zero it does nothing and costs nothing.
+const SIX = [45, 125, 360, 1150, 3200, 7500], USUAL = [.3, .5, .55, .45, .15, .06], LFO = .27;
+class Studio {
+  constructor(fs) { this.fs = fs; const B = q => SIX.map(f => new BQ().set('bp', f, q, fs)); this.ef = [B(.9), B(.9)]; this.sf = [[B(.8), B(.8)], [B(.8), B(.8)]]; this.env = new Float32Array(6); this.cut = new Float32Array(6); this.all = 0; this.duck = 0; this.tail = 0; this.n = 0; this.lfo = 0;
+    this.want = { exp: new Float32Array(6), echo: new Float32Array(6), delay: new Float32Array(6), ess: new Float32Array(6) }; this.now = { exp: new Float32Array(6), echo: new Float32Array(6), delay: new Float32Array(6), ess: new Float32Array(6) }; this.live = []; this.on = false;
+    this.room = new Float32Array(4096); this.ring = [new Float32Array(65536), new Float32Array(65536)]; this.pong = [new Float32Array(65536), new Float32Array(65536)]; this.i = 0; this.dark = [new LP().f(2400, fs), new LP().f(2400, fs)]; this.thin = [new LP().f(110, fs), new LP().f(110, fs)];
+    this.te = this.teNow = .32 * fs; this.td = this.tdNow = .13 * fs; this.kind = 'brown'; this.amt = this.amtNow = 0; this.seed = 12345; this.br = 0; this.pk = [0, 0, 0, 0, 0, 0]; this.pv = [0, 0]; this.nh = [new BQ().set('hp', 5000, .7, fs), new BQ().set('hp', 5000, .7, fs)]; this.nl = new BQ().set('hp', 55, .7, fs); this.L = this.R = 0; }
+  set(o) { const c = v => clamp(Number.isFinite(+v) ? +v : 0, 0, 1); for (const k in this.want) for (let i = 0; i < 6; i++) this.want[k][i] = c(o[k] && o[k][i]); if (o.te) this.te = clamp(+o.te || .32, .08, 1.2) * this.fs; if (o.td) this.td = clamp(+o.td || .13, .03, .6) * this.fs; this.kind = o.kind || 'brown'; this.amt = c(o.noise); this.on = true; }
+  // slow part, once every 16 samples: glide the sliders, work out the de-esser, list the bands in use
+  slow() { this.live.length = 0; this.rep = false; let any = this.amt > 0 || this.amtNow > 1e-4; for (let i = 0; i < 6; i++) { let send = 0, e = 0; for (const k in this.want) { const n = this.now[k], w = this.want[k][i]; n[i] += (w - n[i]) * .01; if (w === 0 && n[i] < .0005) n[i] = 0; if (k === 'ess') e = n[i]; else { send += n[i]; if (k !== 'exp' && n[i]) this.rep = true; } }
+      if (e) { const ratio = this.env[i] / (this.all + 1e-4), top = USUAL[i] * (1.2 - .5 * e), g = ratio > top ? Math.max(.4, Math.pow(top / ratio, .3 + .5 * e)) : 1; this.cut[i] += (1 - g - this.cut[i]) * .06; } else this.cut[i] = 0;
+      if (send) this.live.push(i); if (send || e) any = true; }
+    this.amtNow += (this.amt - this.amtNow) * .01; this.teNow += (this.te - this.teNow) * .004; this.tdNow += (this.td - this.tdNow) * .004; this.lfo = (this.lfo + LFO * 16 / this.fs) % 1; const t = this.lfo < .5 ? this.lfo * 4 - 1 : 3 - this.lfo * 4; this.t1 = (.0091 + .0011 * t) * this.fs; this.t2 = (.0143 - .0013 * t) * this.fs; this.t3 = (.0217 + .0012 * t) * this.fs; this.t4 = (.0289 - .001 * t) * this.fs;
+    this.send = this.live.length > 0; if (!any && this.tail < 1e-5) this.on = false; }
+  at(b, d, m) { const p = this.i - d + m + 1, a = Math.floor(p), f = p - a; return b[a & m] * (1 - f) + b[a + 1 & m] * f; }
+  hiss() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 2147483648 - 1; }
+  pink(c) { const k = this.pk, w = this.hiss(); k[c] = .99765 * k[c] + w * .099046; k[c + 2] = .963 * k[c + 2] + w * .2965164; k[c + 4] = .57 * k[c + 4] + w * 1.0526913; return k[c] + k[c + 2] + k[c + 4] + w * .1848; }
+  next(l, r) { this.L = l; this.R = r; if (!this.on) return; if (this.n++ % 16 === 0) this.slow(); const fs = this.fs, M = 65535, i = this.i = this.i + 1 & M, x = Math.abs(l) + Math.abs(r); this.all += (x - this.all) * 30 / fs; this.duck += (x - this.duck) * (x > this.duck ? 60 : 5) / fs; let L = l, R = r;
+    for (let b = 0; b < 6; b++) if (this.now.ess[b]) { const p = this.ef[0][b].p(l), q = this.ef[1][b].p(r), e = Math.abs(p) + Math.abs(q), c = this.cut[b]; this.env[b] += (e - this.env[b]) * (e > this.env[b] ? 260 : 45) / fs; L -= p * c; R -= q * c; }
+    let xm = 0, el = 0, er = 0, dl = 0; for (let j = 0; j < this.live.length; j++) { const b = this.live[j], N = this.now, m = this.sf[0][1][b].p(this.sf[0][0][b].p((L + R) * .5)); xm += m * N.exp[b]; dl += m * N.delay[b]; if (N.echo[b]) { const d = this.sf[1][1][b].p(this.sf[1][0][b].p((L - R) * .5)); el += (m + d) * N.echo[b]; er += (m - d) * N.echo[b]; } }
+    if (this.send) {
+      // dimension expander: slow moving short delays added to one side and taken from the other, so it gets wide but nothing is lost in one speaker
+      this.room[i & 4095] = xm; const s = (this.at(this.room, this.t1, 4095) - this.at(this.room, this.t2, 4095)) * .75 + (this.at(this.room, this.t3, 4095) - this.at(this.room, this.t4, 4095)) * .45; L += s; R -= s; }
+    if (this.rep || this.tail > 1e-5) {
+      // echo: long repeats that get darker, like sound coming back from buildings. Delay: short clean repeats, left then right. Both step back while the engine is loud
+      const hold = 1 - .5 * clamp(this.duck * 1.1, 0, 1), a = this.at(this.ring[0], this.teNow, M), b = this.at(this.ring[1], this.teNow * 1.07, M); let fa = this.dark[0].p(a), fb = this.dark[1].p(b); fa -= this.thin[0].p(fa); fb -= this.thin[1].p(fb); this.ring[0][i] = el + fb * .46; this.ring[1][i] = er + fa * .46;
+      const u = this.at(this.pong[0], this.tdNow, M), v = this.at(this.pong[1], this.tdNow, M); this.pong[0][i] = dl + v * .3; this.pong[1][i] = u * .8; const wl = (a * .75 + (u + v * .2) * .7) * hold, wr = (b * .75 + (v + u * .2) * .7) * hold; L += wl; R += wr; const w = Math.abs(a) + Math.abs(b) + Math.abs(u) + Math.abs(v); this.tail += (w - this.tail) * (w > this.tail ? .01 : 3 / fs); }
+    if (this.amtNow > 1e-4) { const g = this.amtNow * Math.sqrt(this.amtNow) * Math.min(1, this.all * 1.1); let p, q; if (this.kind === 'brown') { this.br = .985 * this.br + this.hiss() * .1; p = q = this.nl.p(this.br) * .62; } else if (this.kind === 'pink') { p = this.pink(0) * .11; q = this.pink(1) * .11; } else if (this.kind === 'white') { p = this.nh[0].p(this.hiss()) * .13; q = this.nh[1].p(this.hiss()) * .13; } else { const a = this.pink(0), b = this.pink(1); p = this.nh[0].p(a - this.pv[0]) * .13; q = this.nh[1].p(b - this.pv[1]) * .13; this.pv[0] = a; this.pv[1] = b; } L += p * g; R += q * g; }
+    this.L = L; this.R = R; } }
 class EngineSim {
   constructor(fs) {
     this.fs = fs; this.phase = 0; this.rpm = 0; this.on = false; this.gas = 0; this.slider = 0; this.thr = 0; this.v = 0; this.gear = 0; this.shift = null;
@@ -350,7 +448,7 @@ class EngineSim {
     this.nl = new LP(); this.nh = new LP(); this.wh = new Peak(); this.ind = new LP(); this.cab = [new LP(), new LP()]; this.rad = [new LP(), new LP()]; this.rv = [1557, 1867, 2339, 2903].map(n => new Delay(Math.round(n * 2.1 * fs / 48000)));
     this.jet = [new Peak(), new Peak()]; this.run1 = new Peak(); this.run2 = new Peak(); this.v1 = new Peak(); this.v2 = new Peak(); this.tk = 0; this.air1 = new LP(); this.Df = [0, 0]; this.last = [0, 0];
     this.temp = 1; this.pt = 0; this.shell = new LP(); this.rat = new Peak(); this.soc = .7; this.mot = 0; this.mw = [0, 0];
-    this.airL = new LP().f(740, this.fs || 44100); this.engL = new LP().f(740, this.fs || 44100); this.kn = new Peak(); this.kn2 = new Peak(); this.burn = new Burn(this.fs || 44100); this.burn.kick = 0; this.lvl = .1; this.pops = 0; this.cogs = new Gears(this.fs || 44100); this.works = new Works(this.fs || 44100); this.blower = new Blower(this.fs || 44100); this.starter = new Starter(this.fs || 44100); this.join = 1; this.clip = null; this.bass = [210, 210, 210, 210, 5200, 5200].map(h => new LP().f(h, this.fs || 44100)); this.crk = null; this.fails = this.tries = this.need = this.rough = this.flare = this.purge = this.nosT = 0; this.burp = new Burp(this.fs || 44100); this.fizz = new Pops(this.fs || 44100); this.cans = [0, 1, 2, 3].map(() => new Can(this.fs || 44100)); this.run = false; this.launch = 0; this.boxSet = null; this.runTop = 0; this.airE = this.engE = 0; this.engH = .1; this.airG = 1; this.shot = 0;
+    this.airL = new LP().f(740, this.fs || 44100); this.engL = new LP().f(740, this.fs || 44100); this.kn = new Peak(); this.kn2 = new Peak(); this.burn = new Burn(this.fs || 44100); this.burn.kick = 0; this.lvl = .1; this.pops = 0; this.cogs = new Gears(this.fs || 44100); this.works = new Works(this.fs || 44100); this.blower = new Blower(this.fs || 44100); this.starter = new Starter(this.fs || 44100); this.rest = new Rest(this.fs || 44100); this.hot = 0; this.join = 1; this.clip = null; this.mix = new Mix(this.fs || 44100); this.studio = new Studio(this.fs || 44100); this.drv = 1; this.wet = .2; this.crk = null; this.fails = this.tries = this.need = this.rough = this.flare = this.purge = this.nosT = 0; this.burp = new Burp(this.fs || 44100); this.fizz = new Pops(this.fs || 44100); this.cans = [0, 1, 2, 3].map(() => new Can(this.fs || 44100)); this.run = false; this.launch = 0; this.boxSet = null; this.runTop = 0; this.airE = this.engE = 0; this.engH = .1; this.airG = 1; this.shot = 0;
     this.hold = ''; this.nos = this.push = this.elec = false; this.bottle = 1; this.gasOn = 0; this.gasP = new Peak(); this.gasP.set(5200, .7, fs); this.gasP2 = new Peak(); this.gasP2.set(Math.min(8800, fs * .4), .8, fs);
   }
   rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 2147483648 - 1; }
@@ -363,7 +461,7 @@ class EngineSim {
       this.shift = null;
     } const n = c.fires.length, V = VOICE[c.voice] || VOICE.natural; let q = ((c.seed || 1) * 2654435761) >>> 0; const rn = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; }; rn(); const vs = [.86 + .28 * rn(), .88 + .24 * rn(), .85 + .3 * rn()]; this.V = V;
     this.cyl = c.fires.map((x, i) => ({ f: x.f, ex: x.ex, s1: 0, s2: 0, wait: -1, amp: 0, h: (c.uneq ? (i * 37 % 11) / 11 * .0035 : 0) + rn() * .0004 * V.rough, tr: 1 + (rn() - .5) * .16 * V.rough, k: 0, kv: .62 + .76 * rn() }));
-    this.ev = [...this.cyl].sort((a, b) => a.f - b.f); { const t = [...new Set(this.ev.map(y => y.f))]; this.ev.forEach(y => { y.par = t.length % 2 ? 0 : t.indexOf(y.f) % 2 ? -1 : 1; }); this.beats = t.length; } this.ptr = 0; while (this.ptr < n && this.ev[this.ptr].f <= this.phase) this.ptr++;
+    this.ev = [...this.cyl].sort((a, b) => a.f - b.f); { const t = [...new Set(this.ev.map(y => y.f))]; this.ev.forEach(y => { y.par = t.length % 2 ? 0 : t.indexOf(y.f) % 2 ? -1 : 1; }); this.beats = t.length; const two = this.cyl.some(y => y.ex) && this.cyl.some(y => !y.ex); this.banks = two ? .42 : .15; if (two) this.ev.forEach(y => { y.par = y.ex ? -1 : 1; }); } this.ptr = 0; while (this.ptr < n && this.ev[this.ptr].f <= this.phase) this.ptr++;
     if (this.ptr >= n) this.ptr = 0, this.phase = 0;
     this.n = n; this.air = airOf(c); this.box = BOX[c.box] || null;
     if (c.box !== this.boxSet) { this.boxSet = c.box; this.gear = 0; this.v = 0; this.shift = null; this.run = this.coast = false; }
@@ -381,7 +479,7 @@ class EngineSim {
     this.K = (c.red - c.idle) / c.revT * 1.25; this.regear = c.regear ? c.red / 6800 : 1;
     // torque: petrol about 11.5 bar mean pressure without boost, diesel 9. A two-stroke or Wankel fires more often per turn
     this.nm = baseNm(c);
-    this.real = c.real !== false; this.echo = .78 * (c.ring == null ? .35 : c.ring); /* echo in the exhaust pipe. Strong echo makes fixed pitches near 171 and 280 Hz ring on every engine */ this.vvt = vvtOf(c); const vol = v => v == null ? 1 : v; this.vIn = vol(c.volIn); this.vFl = vol(c.volFlut); this.vSt = vol(c.volStage); this.vGear = vol(c.volGear); this.vBox = vol(c.volBox); this.vCrank = vol(c.volStart); this.kin = this.real ? family(this.box) : ''; this.cog = !!(this.box && !this.box.cvt && (this.box.whine || c.straight));
+    this.real = c.real !== false; this.echo = .78 * (c.ring == null ? .35 : c.ring); /* echo in the exhaust pipe. Strong echo makes fixed pitches near 171 and 280 Hz ring on every engine */ this.vvt = vvtOf(c); const vol = v => v == null ? 1 : v; this.vIn = vol(c.volIn); this.vStop = vol(c.volStop); this.vFl = vol(c.volFlut); this.vSt = vol(c.volStage); this.vGear = vol(c.volGear); this.vBox = vol(c.volBox); this.vCrank = vol(c.volStart); this.kin = this.real ? family(this.box) : ''; this.cog = !!(this.box && !this.box.cvt && (this.box.whine || c.straight));
     this.fly = FLY[c.fly] || FLY.stock; if (this.dz) this.fly = { ...this.fly, up: this.fly.up * (c.own ? 1 : this.dz.up), drag: this.fly.drag * this.dz.fall }; if (c.lump > 1) this.fly = { ...this.fly, lump: Math.max(this.fly.lump, Math.min(8, this.fly.lump * c.lump)) }; this.mnt = MOUNT[c.mount] || MOUNT.medium; this.shell.f(240, this.fs); this.rat.set(830, 7, this.fs);
     if (!was || was.temp !== c.temp) { this.temp = c.temp === 'cold' || c.temp === 'freeze' ? 0 : 1; this.tries = this.need = this.rough = 0; }
     // intake runner resonance: small engines ring higher than big ones
@@ -478,7 +576,7 @@ class EngineSim {
     if (A.seq) { this.idleT = this.both && thr < .25 && !this.shift && x < xc - .07 ? (this.idleT || 0) + dt : 0; const to = this.both ? x > xc - .22 && this.idleT < .5 : x > xc; if (to !== this.both) { this.both = to; const push = Math.min(1.2, .45 + .6 * this.boost) * (.25 + .75 * thr); if (this.on && this.real && push > .2) { this.woosh.hit(push * (to ? 1 : .3), to); if (to) { this.dip = thr; this.tell('turbo', push); } } } } else this.both = false;
     this.flap += ((this.both ? 1 : 0) - this.flap) * Math.min(1, dt / .07); this.dip *= 1 - Math.min(1, dt / .13);
     for (let i = 0; i < A.n; i++) { const t = A.t[i]; const gate = !A.seq ? 1 : i ? (this.both ? 1 : .55 * clamp((x - xc + .17) / .15, 0, 1)) : this.both && !A.add ? .25 : 1;
-      const tg = Math.max(wake(t, flow) * gate * (this.launch > 0 && this.run ? .75 : 1), (roll ? 1 : this.hold ? .75 : als ? .6 : .8 * foot) * gate); this.spool[i] += (tg - this.spool[i]) * Math.min(1, dt / (tg > this.spool[i] ? t.tau * (this.hold ? .6 : 1) : .55)); }
+      const tg = Math.max(wake(t, flow) * gate * (this.launch > 0 && this.run ? .75 : 1), (roll ? 1 : this.hold ? .75 : als ? .6 : .8 * foot) * gate); this.spool[i] += (tg - this.spool[i]) * Math.min(1, dt / (tg > this.spool[i] ? t.tau * (this.hold ? .6 : 1) : this.on ? .55 : 1.3)); }
     for (let i = A.n; i < 2; i++) this.spool[i] = 0;
     const sc = A.sc ? thr * this.scOn * scPart(c, x) : 0; bar = A.seq ? mix(A, c.bar || 0, [this.spool[0], this.spool[1] * this.flap], this.both ? 1 : 0, .5, sc) * (1 - .3 * this.dip) : mix(A, c.bar || 0, this.spool, x, xc, sc);
     this.bst += (bar * (A.sc && !A.n ? 1 : foot ? .2 + .7 * foot : inGear ? .15 + .85 * thr : thr < .06 ? .1 : .55 + .45 * thr) - this.bst) * Math.min(1, dt / .05);
@@ -536,7 +634,9 @@ class EngineSim {
     if (this.flare > .02) { this.flare *= Math.exp(-dt / .22); if (this.on && !inGear && thr < .5) this.rpm += Math.max(0, idle * (1 + 1.1 * this.flare) - this.rpm) * Math.min(1, dt / .07); }
     if (this.rough > .01) { this.rough *= Math.exp(-dt / 6); if (this.on && !inGear && thr < .5) { this.trip = (this.trip || 0) - dt; if (this.trip < -.35 - .5 * (1 - this.rough)) this.trip = .1 + .16 * Math.random(); if (this.trip > 0) this.rpm -= this.rpm * .3 * this.rough * dt / .13; } } else this.rough = 0;
     if (this.crk) { this.crank(dt); if (this.crk) this.crk.r = this.rpm; }
-    this.rpm = clamp(this.rpm, 0, c.red * 1.12); if (!this.on && !this.crk && this.rpm < 60) this.rpm = 0;
+    if (this.on || this.crk) { if (this.rest.on) this.rest.end(); this.hot += ((this.on ? .25 + .75 * clamp(this.load * (.4 + x), 0, 1) : 0) * (this.temp < 1 ? .5 : 1) - this.hot) * dt / 9; }
+    else if (this.rest.on) { const q = this.rest, turn = this.phase / c.cycle * this.n; this.rpm = Math.min(q.step(dt, turn, c.idle, k => this.tell('idle', clamp(k, .12, 1))), this.rpm + 400); }
+    this.rpm = clamp(this.rpm, 0, c.red * 1.12); if (!this.on && !this.crk && this.rpm < (this.rest.on ? 15 : 60)) this.rpm = 0;
     // idle: one soft rock of the engine every two turns, felt when standing. Few cylinders, a lumpy cam, a diesel and stiff mounts rock more
     if (this.on && !this.elec && !this.hold && thr < .3 && this.v < 1.5 && this.rpm < idle * 1.5 && this.rpm > 60) { this.rock = (this.rock || 0) + this.rpm / 120 * dt; const every = this.rpm > 1500 ? 2 : 1; if (this.rock >= every) { this.rock %= every; this.tell('idle', clamp((1.5 / Math.sqrt(this.n) + (c.diesel ? .25 : 0) + (F.lump - 1) * .12) * ({ soft: .6, medium: .8, hard: 1, solid: 1.2 }[c.mount] || .8), .12, 1)); } } else this.rock = 0;
     if (this.on && !this.wasOn) this.tell('start', 1); this.wasOn = this.on; if (this.deny > 0 && !this.denied) this.tell('deny', 1); this.denied = this.deny > 0;
@@ -568,6 +668,7 @@ class EngineSim {
     if (this.real && A.sc) this.blower.set(c.sct, this.rpm * (c.clutch ? .2 + .8 * this.scOn : 1), c.scRatio || c.turns, clamp(this.thr * (.35 + .65 * clamp(this.load, 0, 1)), 0, 1), x, this.scOn, this.rpm / 60 * this.n / (c.cycle / 360), c.scTone || 1);
     this.wh.set(2600 + 1500 * Math.min(1, this.boost), .8, this.fs);
     if (this.real) for (let k = 0; k < A.n; k++) this.suck[k].set(A.t[k].hz, this.spool[k], clamp(this.spool[k] * (.12 + .88 * this.thr) * (.55 + .45 * this.x), 0, 1), this.thr, c.filter !== 'box');
+    if (this.real) { const o = this.dz ? MIXD : MIXP; this.drv = DR.base + DR.load * clamp(this.load, 0, 1) * (.4 + .6 * clamp(x, 0, 1)); this.wet = .12 + .88 * smooth(x, .15, .6); this.mix.room = o.room * (.35 + .65 * smooth(x, .1, .6)) * (c.ear === 'cabin' ? .5 : 1); this.mix.tune(this.rpm / 60 * this.n / (c.cycle / 360), x, clamp(this.load, 0, 1), o); }
     if (this.real) { this.jet[0].set(450 + 650 * clamp(x, 0, 1), .7, this.fs); this.jet[1].set(480 + 690 * clamp(x, 0, 1), .7, this.fs);
       for (let k = 0; k < 2; k++) { const want = this.D[k] * (1.07 - .14 * clamp(this.load, 0, 1)); this.Df[k] += ((want) - this.Df[k]) * (this.Df[k] ? .02 : 1); } }
   }
@@ -589,7 +690,7 @@ class EngineSim {
       if (real) this.pops *= .9962; else if (this.pops > 1e-3) { const q = this.pops * (nz * .8 + ln * 1.6) * 2.2; b0 += q; b1 += q * .8; this.pops *= .9962 - .0006 * (48000 / fs - 1); }
       const g = this.pg;
       if (real) { // gas rushing out of the valves: noise that only sounds while gas is moving, and grows with the revs
-        const xx = clamp(this.x, 0, 1.1), jk = (this.vvt === 'lift' ? .7 + .95 * this.cam : 1) * (.25 + .75 * xx * xx) * (.3 + .7 * this.load) * (.55 + .45 * this.V.grit);
+        const xx = clamp(this.x, 0, 1.1), jk = (this.vvt === 'lift' ? .7 + .95 * this.cam : 1) * (.2 + .5 * xx * xx) * (.3 + .7 * this.load) * (.55 + .45 * this.V.grit);
         b0 = b0 * g; b1 = b1 * g; b0 += Math.abs(b0) * this.jet[0].p(nz) * jk; b1 += Math.abs(b1) * this.jet[1].p(nz2) * jk; }
       else { b0 = b0 * g * (1 + nz * .22 * this.load * this.V.grit); b1 = b1 * g * (1 + nz2 * .22 * this.load * this.V.grit); }
       const o = [b0, b1];
@@ -632,7 +733,7 @@ class EngineSim {
       const cog = (this.cog ? this.cogs.next(nz, this.slack) * COG * this.vGear : 0) + (this.kin ? this.works.next(nz, nz2) * WORKS * this.vBox : 0); if (c.ear !== 'cabin') m += cog;
       if (this.gasOn > .003) m += (this.gasP.p(nz2) * .55 + this.gasP2.p(nz) * .3) * this.gasOn * .3; // nitrous hiss
       if (this.purge > .003) { this.pf = .9 * (this.pf || 0) + .1 * nz2; m += ((this.gasP.p(nz2) * .8 + this.gasP2.p(nz) * .6) * (1 + .5 * ln) + (nz - this.pf) * .1) * this.purge * .5; } // the purge jet, a sharp hiss
-      if (this.starter.to || this.starter.lv > .002 || this.starter.low > .001) m += this.starter.next(nz, nz2) * CRANK * this.vCrank;
+      if (this.starter.to || this.starter.lv > .002 || this.starter.low > .001) m += this.starter.next(nz, nz2) * CRANK * this.vCrank; if (this.rest.on) m += this.rest.next(nz, nz2) * this.vStop;
       const hy = HY[c.hybrid];
       if (hy && this.on) { const hz = this.gear && !this.elec ? this.rpm / 60 * 13 : this.v * 45, lv = (.12 + .88 * Math.abs(this.mot)) * Math.min(1, hz / 250) * (c.hybrid === 'assist' ? .5 : 1) * (c.whine == null ? 1 : c.whine);
         if (lv > .003) { // nearly silent: a soft low hover that rises a little with speed and slowly swells. No whine and no switching note
@@ -640,38 +741,39 @@ class EngineSim {
           m += lv * (.85 + .15 * Math.sin(W[2] * TAU)) * (.016 * Math.sin(W[0] * TAU) + .006 * Math.sin(W[1] * TAU) + .03 * this.air0); } }
       // even out loudness gently so quiet and huge engines both fit
       const camUp = this.vvt === 'lift' ? .92 + .24 * this.cam : 1, raw = Math.abs(a) + Math.abs(b); this.lvl += (raw - this.lvl) * (raw > this.lvl ? .0004 : .00003); const ag = 1.25 / (.1 + this.lvl);
-      a *= ag * (real ? .8 : 1); b *= ag * (real ? .8 : 1); if (real) { const B = .7 + .8 * clamp(this.x, 0, 1), w = this.bass; a += B * w[1].p(w[0].p(a)); b += B * w[3].p(w[2].p(b)); a = w[4].p(a) * .86; b = w[5].p(b) * .86; }
+      a *= ag * (real ? .8 : 1); b *= ag * (real ? .8 : 1); if (real && !this.dz) { const k = this.drv, z = .32, n = Math.tanh(z * k); const u = DR.mix * this.wet; a = (1 - u) * a + u * (Math.tanh((a * .9 + z) * k) - n) / (k * .62); b = (1 - u) * b + u * (Math.tanh((b * .9 + z) * k) - n) / (k * .62); }
       const loud = (this.dz ? .85 : 1) * (.35 + .65 * clamp(this.load * .7 + this.x * .45, 0, 1)) * camUp * this.loudBox;
       let l = a * .82 + b * .34, r = b * .82 + a * .34; { const e = l * loud + own, q = Math.abs(e - this.engL.p(e)); this.engE += (q - this.engE) * 25 / fs; this.engH = Math.max(this.engE, this.engH * (1 - .55 / fs)); } l = l * loud + m; r = r * loud + m;
-      { const to = this.crk && this.crk.clip ? 0 : 1; if (this.join !== to) this.join = to ? Math.min(1, this.join + 1 / (.2 * fs)) : Math.max(0, this.join - 1 / (.04 * fs)); if (this.join < 1) { const j = this.join * this.join * (3 - 2 * this.join); l *= j; r *= j; } if (this.clip) { l += this.startClip(); r += this.clipR || 0; } }
+      { const to = this.crk && this.crk.clip ? 0 : 1; if (this.join !== to) this.join = to ? Math.min(1, this.join + 1 / (.2 * fs)) : Math.max(0, this.join - 1 / (.04 * fs)); if (this.join < 1) { const j = this.join * this.join * (3 - 2 * this.join); l *= j; r *= j; } this.cl = this.cr = 0; if (this.clip) { this.cl = this.startClip(); this.cr = this.clipR || 0; if (!real || c.ear !== 'outside') { l += this.cl; r += this.cr; this.cl = this.cr = 0; } } }
       l -= this.dc[0].p(l); r -= this.dc[1].p(r);
       if (c.ear === 'cabin') { l = this.cab[0].p(l) * 1.7 + l * .1; r = this.cab[1].p(r) * 1.7 + r * .1; l += cog * 2.1; r += cog * 2.1; }
       else if (c.ear === 'tunnel') { const q = (l + r) * .5, d = this.rv; let sum = 0; for (let k = 0; k < 4; k++) { const e = d[k].get(d[k].n - 1); sum += e; d[k].put(q * .5 + e * (.74 - k * .03)); } l = l * .75 + (d[0].get(9) * .1 + sum * .3); r = r * .75 + sum * .3; }
       else if (c.ear === 'radio') { let q = (l + r) * .7; q = this.rad[0].p(q); q -= this.rad[1].p(q); q = Math.tanh(q * 4) * .5 + nz * .006; l = r = q; }
-      const run = this.rpm > 0 || this.elec || this.crk || this.clip || this.purge > .003 || this.starter.lv > .002 ? 1 : 0;
+      const run = this.rpm > 0 || this.elec || this.crk || this.clip || this.purge > .003 || this.starter.lv > .002 || this.studio.tail > .0005 || this.rest.on ? 1 : 0;
       if (real) { // round off only the tallest peaks, so loud high revs stay clean instead of buzzing
+        const X = this.mix; X.next(l, r); l = X.L + this.cl; r = X.R + this.cr; if (this.studio.on) { const Z = this.studio; Z.next(l, r); l = Z.L; r = Z.R; }
         const p = Math.max(Math.abs(l), Math.abs(r)) * 1.2; this.top = Math.max(p, (this.top || 0) * (1 - 7 / fs)); const k = 1.2 * Math.min(1, 1.9 / Math.max(this.top, .01)); l = this.soft(l * k); r = this.soft(r * k); } else { l = Math.tanh(l * 1.15); r = Math.tanh(r * 1.15); }
       L[i] = l * this.vol * .9 * run; if (R) R[i] = r * this.vol * .9 * run;
     }
   }
   soft(v) { const a = Math.abs(v); return a < .6 ? v : Math.sign(v) * (.6 + .4 * Math.tanh((a - .6) / .4)); }
-  fire(y, over) { const c = this.c, wob = 1 + this.rnd() * (.07 + .22 * (1 - this.load)); y.amp = (.14 + this.load * .86) * (1 + this.boost * .3 + this.gasOn * .25) * y.tr * wob; if (this.cut && (this.hold || (this.launch > 0 && this.run))) y.amp *= .6; else if (this.cut && c.lim !== 'soft' && !c.diesel) y.amp *= .25; else if (this.kick > .02) y.amp *= 1 + .35 * this.kick;
-    if (this.real && !c.diesel) y.amp *= 1 + y.par * .46 * smooth(this.rpm / 60 * this.beats / (c.cycle / 360), 120, 340);
+  fire(y, over) { const c = this.c, wob = 1 + this.rnd() * (.03 + .13 * (1 - this.load)); y.amp = (.14 + this.load * .86) * (1 + this.boost * .3 + this.gasOn * .25) * y.tr * wob; if (this.cut && (this.hold || (this.launch > 0 && this.run))) y.amp *= .6; else if (this.cut && c.lim !== 'soft' && !c.diesel) y.amp *= .25; else if (this.kick > .02) y.amp *= 1 + .35 * this.kick;
+    if (this.real && !c.diesel) y.amp *= 1 + y.par * this.banks * smooth(this.rpm / 60 * this.beats / (c.cycle / 360), 90, 300);
     const q = this.crk, hit = q && Math.random() < q.p; if (hit) { y.amp = (.5 + .5 * Math.random()) * y.tr; q.kick = Math.min(q.kick + this.c.idle * (.16 + .2 * Math.random()) / Math.sqrt(this.n / 4), this.c.idle * .55); }
     if (this.rough && this.on && Math.random() < .28 * this.rough) y.amp *= .45; // a cylinder that did not light
     if (this.temp < 1) { const cold = 1 - this.temp; y.amp *= 1 + this.rnd() * .22 * cold; if (this.rnd() > 1 - .07 * cold) y.amp *= .6; }
     // exhaust valve opens about 130 degrees after the bang (sooner on a two-stroke or Wankel)
     const after = ((c.cycle === 360 ? 95 : 130) / Math.max(this.rpm, 100) / 6 + y.h) * this.fs;
     if (this.real) { // exact timing between samples, plus the small cycle to cycle scatter of real combustion
-      const cold = 1 - this.temp, scatter = (.35 + 1.6 * (1 - this.load)) * (1 + 1.4 * cold) * (1 + .15 * (this.fly.lump - 1) * (1 - this.load)) * this.V.rough * (this.rnd() + this.rnd()) / 6 / Math.max(this.rpm, 100) * this.fs; y.wait = clamp(after + scatter - clamp(over || 0, 0, 1), 0, 20000); }
+      const cold = 1 - this.temp, scatter = (.1 + .75 * (1 - this.load)) * (1 + 1.4 * cold) * (1 + .15 * (this.fly.lump - 1) * (1 - this.load)) * this.V.rough * (this.rnd() + this.rnd()) / 6 / Math.max(this.rpm, 100) * this.fs; y.wait = clamp(after + scatter - clamp(over || 0, 0, 1), 0, 20000); }
     else y.wait = Math.max(0, Math.round(after) % 20000); if (this.dz) { const l = this.load, boost = Math.min(1, this.boost); if (this.on || hit) this.burn.hit((.5 + .5 * l) * (1 + .3 * boost) * y.tr * (1 + this.rnd() * .06), (.62 + .38 * l) * (1 - .4 * boost * l) * (1 - .3 * this.x) * y.kv * (.82 + .18 * this.rnd()) * (1 + .2 * (1 - this.temp)), 7 / Math.max(this.rpm, 100) / 6 * this.fs); }
     else if (c.diesel) y.k = (.55 + .45 * this.load) * (1 - .35 * this.x) * (.8 + .2 * this.rnd()); }
   // ped = where the driver's foot is. Unlike the throttle it does not dip in a gear change or at the rev limit
   state() { return { cue: this.heard(), rpm: this.rpm, shot: this.shot || 0, joined: !!this.joined, thr: this.thr, ped: !this.on ? 0 : this.run || this.hold || this.gas > .5 ? 1 : this.slider, boost: this.boost, sp: this.spool.slice(), sc: this.air && this.air.sc ? this.scOn : 0, gear: this.gear, v: this.v, ratio: this.box && this.box.cvt && !this.c.steps ? this.cv || this.box.hi : 0, deny: this.deny > 0, cut: this.cut, shift: !!this.shift, run: this.run, launch: this.run && this.launch > 0, pop: this.pops, bn: this.bn || 0, ba: this.ba || 0, nm: this.nm * (1 + this.boost * .85), over: !!this.over, cam: this.cam, both: this.both, soc: this.soc, mot: this.mot, hold: this.hold || '', ev: !!this.elec, bottle: this.bottle, nos: this.gasOn > .3, purge: this.purge, crank: !!this.crk, fails: this.fails, tries: this.tries, rough: this.rough, push: !!this.push && Math.abs(this.mot) > .1, temp: this.temp }; }
   // one button does both jobs: standing still it is the 2-step, on the move it is rolling anti-lag
   stepButton(v) { const c = this.c, still = !this.gear || !this.box || this.v < 2.5; this.hold = !v || !c || this.run ? '' : still ? (c.step2 ? 'two' : '') : c.roll && !this.shift ? 'roll' : ''; }
-  msg(m) { if (this.crk && !m.start && !m.stop && (m.to || m.change)) { this.crk.next = m; return; } if (m.clips) this.clips = { ...this.clips, ...m.clips }; if (m.stop) { this.hush(); this.crk = this.later = null; this.starter.set(this.starter.hz, 0); this.rough = 0; }
-    if (m.step != null) this.stepButton(m.step); if (m.nos != null) this.nos = !!m.nos; if (m.push != null) this.push = !!m.push; if (m.set) this.set(m.set); if (m.reset) { this.soc = .9; this.gear = 0; this.v = 0; this.shift = null; this.run = this.coast = false; this.launch = 0; } if (m.gas != null) { this.gas = m.gas; if (m.gas) this.coast = false; } if (m.slider != null) { this.slider = m.slider; if (m.slider > .03) this.coast = false; } if (m.brake != null) { this.brake = m.brake; if (m.brake) { this.stopRun(); this.hold = ''; } } if (m.vol != null) this.vol = m.vol; if (m.start) this.start(m.start === 'now'); if (m.stop) { this.on = false; this.run = this.coast = false; this.gear = 0; this.shift = null; } if (m.go) this.go(m.launch); if (m.stopRun) this.stopRun(); if (m.change) { this.run = this.coast = false; this.change(m.change); } if (m.to != null) { this.run = this.coast = false; this.to(m.to); } }
+  msg(m) { if (m.studio) this.studio.set(m.studio); if (this.crk && !m.start && !m.stop && (m.to || m.change)) { this.crk.next = m; return; } if (m.clips) this.clips = { ...this.clips, ...m.clips }; if (m.stop) { this.hush(); this.crk = this.later = null; this.starter.set(this.starter.hz, 0); this.rough = 0; }
+    if (m.step != null) this.stepButton(m.step); if (m.nos != null) this.nos = !!m.nos; if (m.push != null) this.push = !!m.push; if (m.set) this.set(m.set); if (m.reset) { this.soc = .9; this.gear = 0; this.v = 0; this.shift = null; this.run = this.coast = false; this.launch = 0; } if (m.gas != null) { this.gas = m.gas; if (m.gas) this.coast = false; } if (m.slider != null) { this.slider = m.slider; if (m.slider > .03) this.coast = false; } if (m.brake != null) { this.brake = m.brake; if (m.brake) { this.stopRun(); this.hold = ''; } } if (m.vol != null) this.vol = m.vol; if (m.start) this.start(m.start === 'now'); if (m.stop) { if (this.on && this.real && !this.elec && this.rpm > 100) this.rest.begin(Object.keys(CRANKS).find(k => CRANKS[k] === crankOf(this.c)), this.c, this.rpm, this.n, this.hot); this.on = false; this.run = this.coast = false; this.gear = 0; this.shift = null; } if (m.go) this.go(m.launch); if (m.stopRun) this.stopRun(); if (m.change) { this.run = this.coast = false; this.change(m.change); } if (m.to != null) { this.run = this.coast = false; this.to(m.to); } }
 }
 G.EngineSim = EngineSim; G.EngineNos = NOS; G.EngineBox = BOX; G.EngineBoxKind = family; G.EngineDiesel = DZ; G.EngineAir = AIR; G.EngineVoice = VOICE; G.engineCurve = curve; G.engineShape = fitShape;
 if (typeof registerProcessor === 'function') registerProcessor('engine-lab', class extends AudioWorkletProcessor {

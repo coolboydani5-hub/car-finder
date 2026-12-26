@@ -57,7 +57,7 @@ function cfg() {
   // the game always changes gear by itself, so use a paddle or automatic box
   const box = EngineBox[S.box] && ['paddle', 'auto', 'cvt'].includes(EngineBox[S.box].ui) ? S.box : 'dq250';
   const stage = Math.max(level('stage'), +S.stage || 0); // the lab's stage and the garage stage never stack
-  const c = { fires: E.live.map(c => ({ f: c.fire, ex: c.bank ? 1 : 0 })), cycle: E.cycle, two: !!E.two, kind: E.kind || '', diesel: S.fuel === 'diesel', idle: Math.min(E.idle, red * .4), red, litres: E.L, revT: E.revT, uneq: S.uneq, air: S.air, sct: S.sct, scRatio: S.sct === 'centrifugal' ? E.scRatio : 0,
+  const c = { volStart: (S.volStart ?? 100) / 100, fires: E.live.map(c => ({ f: c.fire, ex: c.bank ? 1 : 0 })), cycle: E.cycle, two: !!E.two, kind: E.kind || '', diesel: S.fuel === 'diesel', idle: Math.min(E.idle, red * .4), red, litres: E.L, revT: E.revT, uneq: S.uneq, air: S.air, sct: S.sct, scRatio: S.sct === 'centrifugal' ? E.scRatio : 0,
     bar: S.bar / 10, hand: S.hand / 100, bov: S.bov, filter: S.filter, surge: S.surge, vvt: S.vvt, vvtAt: (S.vvtAt ?? 62) / 100, flutHz: S.flut ?? 21, volIn: (S.volIn ?? 100) / 100, volFlut: (S.volFlut ?? 100) / 100, pipe: S.pipe, sil: S.sil, lim: S.lim, over: S.over, ear: S.ear, box, regear: S.regear, whine: S.whine / 100, voice: S.voice, seed: S.seed, real: S.real, hybrid: S.hybrid, mep: E.mep || 1, fly: S.fly, mount: S.mount, temp: 'warm', auto: !manual(), sport: true, steps: false };
   // stages.js (shared with the Engine lab) gives real gains for each engine type. Flat figures are the fallback
   return window.Stages ? Stages.apply(c, stage) : { ...c, mep: c.mep * [1, 1.15, 1.3, 1.5][stage] };
@@ -68,9 +68,10 @@ async function audio() {
   if (node) return ctx.resume();
   const C = window.AudioContext || window.webkitAudioContext; ctx = new C({ latencyHint: 'interactive' }); ctx.resume();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  const tuned = out => window.Eq ? Eq.wire(ctx, out) : out; let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('../engine-lab/dsp.js'); await ctx.audioWorklet.addModule('nos.js'); ok = true; } catch {} }
+  const tuned = out => StartSound.wire(ctx, out, m => node && node(m)); let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('../engine-lab/dsp.js'); await ctx.audioWorklet.addModule('nos.js'); ok = true; } catch {} }
   if (ok) { const n = new AudioWorkletNode(ctx, 'traffic-run', { numberOfInputs: 0, outputChannelCount: [2] }); n.port.onmessage = e => st = e.data; n.connect(tuned(SOUND('out', ctx) || ctx.destination)); node = m => n.port.postMessage(m); }
   else { const sim = new RunSim(ctx.sampleRate), n = ctx.createScriptProcessor(2048, 0, 2); n.onaudioprocess = e => { sim.process(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); st = sim.state(); }; n.connect(tuned(SOUND('out', ctx) || ctx.destination)); node = m => sim.msg(m); }
+  StartSound.push();
 }
 
 // ---- controls
@@ -303,7 +304,7 @@ const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 // the picture moves up so that your car sits above the dashboard, not behind it
 const raise = () => state === 'crash' || state === 'over' ? 0 : innerWidth > innerHeight ? .19 : innerHeight < 660 ? .26 : .215;
 function hud(dt = 0) {
-  if (state === 'run' || state === 'caught') TDash.draw($('dash'), { pad: $('dash').clientHeight - dialsH, kmh: kmh_(), rpm: st.rpm, red, mph: me.v * MPH, gear: st.gear ? String(st.gear) : 'N', risk: score.risk, saved: score.saved, mult: Math.floor(score.mult * 4) / 4, health: Math.round((1 - me.damage) * 100), fresh: score.time < .05 }, dt);
+  if (state === 'run' || state === 'key' || state === 'caught') TDash.draw($('dash'), { pad: $('dash').clientHeight - dialsH, kmh: kmh_(), rpm: st.rpm, red, mph: me.v * MPH, gear: st.gear ? String(st.gear) : 'N', risk: score.risk, saved: score.saved, mult: Math.floor(score.mult * 4) / 4, health: Math.round((1 - me.damage) * 100), fresh: score.time < .05 }, dt);
   Steer.frame(dt, state === 'run' && Steer.wheel ? steer : 0); if (state === 'run') { chaseHud(dt); SOUND('tunnel', flat ? 0 : Scene3D.gloom); const k = Math.round(slide_ * 10) / 10; if (k !== skidSaid) { skidSaid = k; SOUND('on', 'skid', { k }); } }
   const tank = TANK[level('nos')]; $('nitro').disabled = !tank && !(chase && chase.step === 'offer'); $('nitro').style.setProperty('--fill', (tank ? bottle / tank * 100 : 0) + '%');
 }
@@ -320,15 +321,22 @@ function pedals() {
 // ---- menu
 const no3d = () => { flat = true; $('msg').textContent = '3D graphics could not start in this browser.'; $('go').disabled = true; };
 function road3d() { if (!flat) try { Scene3D.wake(); } catch (e) { console.warn('road', e); no3d(); } }
-async function start() {
+// from the menu the engine is started first: the starter turns, the engine catches, and the car rolls off. "Race again" goes straight to the road
+let keyT = 0, slow_ = false, caught_ = 0, idle_ = 800;
+const roll = () => { node({ slider: 0 }); node({ roll: 24 }); me.v = 24; sent = ''; state = 'run'; }; // a rolling start at about 55 mph
+function keyStep(dt) {
+  keyT += dt; if (st.rpm < idle_ * .7 && keyT > .05) slow_ = true; if (!caught_ && keyT > .3 && st.rpm > idle_ * .8 && (slow_ || keyT > 1.2)) { caught_ = keyT; node({ slider: .3 }); }
+  const k = caught_ ? clamp((keyT - caught_ - .25) / 1.1, 0, 1) : 0; me.v = 24 * k * k * (3 - 2 * k); dist += me.v * dt; traffic.step(dt, me.v, dist, me.x); cars = traffic.cars; moveTraffic(dt); if (k >= 1 || keyT > 5) roll();
+}
+async function start(key = false) {
   road3d(); two = $('mode').value === 'two'; paint = paintOf(); air = Weather.at('highway', daytime); gripK = Weather.grip(air); if (!flat) { Scene3D.setRoad(two); Scene3D.setDamp(air.rain ? 0 : air.wet); } if (show3d) Showroom.run(false); bottle = TANK[level('nos')]; boosting = false;
   try { await audio(); } catch { $('msg').textContent = 'Sound could not start, so the car cannot move in this browser.'; return; }
   const c = cfg(); red = c.red; reset();
-  node({ set: c }); node({ reset: 1 }); node({ nos: 0, grip: level('tyres') * 1.1 - (1 - gripK) * 7, dens: Weather.power(air, c) }); node({ brake: 0, gas: 0 }); node({ slider: 0 }); node({ vol: $('mute').checked ? 0 : .6 }); node({ start: 1 }); node({ roll: 24 }); // a rolling start at about 55 mph
-  me.v = 24;
-  st = { rpm: 0, v: 24, gear: 0 }; state = 'run'; $('menu').hidden = $('over').hidden = true; document.body.classList.remove('crashed'); node({ scrape: 0, echo: 0, scrub: 0 }); scrubbed = 0; layout(); SOUND('on', 'mute', { on: $('mute').checked });
+  node({ set: c }); node({ reset: 1 }); node({ nos: 0, grip: level('tyres') * 1.1 - (1 - gripK) * 7, dens: Weather.power(air, c) }); node({ brake: 0, gas: 0 }); node({ slider: 0 }); node({ vol: $('mute').checked ? 0 : .6 }); 
+  const lit = key === true && !$('mute').checked && await StartSound.load(ctx, StartSound.clip({ ...BASE, ...choices[$('pick').value][1] }.eng, c), node); keyT = caught_ = 0; slow_ = false; idle_ = c.idle; if (lit) node({ stop: 1 }); node({ start: lit ? 1 : 'now' });
+  me.v = 0; st = { rpm: 0, v: 0, gear: 0 }; if (lit) state = 'key'; else { me.v = st.v = 24; roll(); } $('menu').hidden = $('over').hidden = true; document.body.classList.remove('crashed'); node({ scrape: 0, echo: 0, scrub: 0 }); scrubbed = 0; layout(); SOUND('on', 'mute', { on: $('mute').checked });
 }
-function pause() { if (state !== 'run') return; state = 'pause'; SOUND('siren', null); ctx.suspend(); $('menu').hidden = false; $('resume').hidden = false; $('go').textContent = 'Start again'; $('msg').textContent = 'Paused.'; }
+function pause() { if (state === 'key') roll(); if (state !== 'run') return; state = 'pause'; SOUND('siren', null); ctx.suspend(); $('menu').hidden = false; $('resume').hidden = false; $('go').textContent = 'Start again'; $('msg').textContent = 'Paused.'; }
 function resume() { ctx.resume(); state = 'run'; node({ vol: $('mute').checked ? 0 : .6 }); sent = ''; $('menu').hidden = true; }
 function end() {
   state = 'over'; const key = 'car-app-game-best-' + (two ? 'two' : 'one'), old = store(key) || 0, best = Math.max(old, score.saved); store(key, best);
@@ -360,10 +368,10 @@ preview(); addEventListener('resize', preview); addEventListener('storage', prev
 function reload() { Goscote.reload(); C.reload(); Weather.reload(); Object.assign(garage, store('car-app-game-garage')); const w = store('car-app-drag-car'); if (w) wheels = w; cars_(); shop(); roadCard(); forecast(); showScene(); preview(); if (show3d && state === 'menu') Showroom.run(true); }
 let drag = null; $('todrag').onclick = () => openDrag(); function openDrag(where) { if (drag) return; if (where) store('car-app-drag-mode', where); if (show3d) Showroom.run(false); drag = document.createElement('iframe'); drag.src = 'drag.html'; drag.title = 'Drag race'; drag.allow = 'autoplay'; drag.id = 'drag'; document.body.append(drag); };
 addEventListener('message', e => { if (drag && e.source === drag.contentWindow && e.data === 'close-drag') { drag.remove(); drag = null; reload(); $('todrag').focus({ preventScroll: true }); } });
-$('yes').onclick = () => chase?.answer(true); $('no').onclick = () => chase?.answer(false); $('go').onclick = start; $('resume').onclick = resume; $('pause').onclick = pause;
+$('yes').onclick = () => chase?.answer(true); $('no').onclick = () => chase?.answer(false); $('go').onclick = () => start(state === 'menu'); $('resume').onclick = resume; $('pause').onclick = pause;
 $('calm').checked = matchMedia('(prefers-reduced-motion: reduce)').matches; still();
 addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('again').onclick = start; $('tomenu').onclick = () => menu(false); $('togarage').onclick = () => menu(true);
+$('again').onclick = () => start(); $('tomenu').onclick = () => menu(false); $('togarage').onclick = () => menu(true);
 
 let last = performance.now();
 function frame(t) {
@@ -371,6 +379,7 @@ function frame(t) {
   trauma = Math.max(0, trauma - dt * 1.5); flash = Math.max(0, flash - dt * 3); hurt = Math.max(0, hurt - dt * 1.6);
   if (state === 'crash') { const h = dt * (crashT < .14 ? .5 : 1), n = Math.max(1, Math.ceil(h * 120)); for (let i = 0; i < n && state === 'crash'; i++) crashStep(h / n); }
   // whole steps in every frame, so cars never jump back and forth
+  if (state === 'key') keyStep(dt);
   if (state === 'run') { pedals(); if (chase && chase.step === 'offer') dt *= .6; const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n && state === 'run'; i++) step(dt / n); if ((popT -= dt) < 0) $('pop').textContent = ''; if ((bannerT -= dt) < 0) $('banner').classList.remove('on'); }
   if (state === 'caught') { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n && state === 'caught'; i++) caughtStep(dt / n); if ((bannerT -= dt) < 0) $('banner').classList.remove('on'); }
   if (state === 'menu' || state === 'over') me.v = 0; if ($('menu').hidden) draw(state === 'pause' ? 0 : dt); hud(dt); requestAnimationFrame(frame);

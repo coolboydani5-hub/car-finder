@@ -473,6 +473,14 @@ body.has-holds:not(.clean):not(.side) #drive{grid-template-rows:auto minmax(142p
 #batt{height:24px;gap:8px;padding:0 14px}#batt .cells{flex:0 0 92px;height:11px;gap:2px;padding:2px;border-radius:4px;margin-right:3px;box-shadow:0 0 0 1px #8d929b}#batt .cells::after{right:-5px;top:3px;width:3px;height:5px}
 #batt i,#batt i:first-child,#batt i:last-child{border-radius:1px}#batt b{min-width:0;font-size:13px;font-weight:500}#batt span{min-width:0;margin-left:auto;font-size:13px}
 
-/* sound tuner */
-#eqPic{position:sticky;top:0;z-index:3;display:block;width:100%;height:clamp(130px,22vh,170px);margin:12px 0 8px;border:1.5px solid var(--edge);border-radius:12px;background:var(--field);touch-action:pan-y;cursor:ew-resize}
-#eqSets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 18px}#eqSets button{grid-column:auto!important}#eqHow{margin:0;padding-left:22px}#eqHow li{margin-bottom:4px}#eqSets button{min-height:46px;padding:0 6px}#eqKey{margin-bottom:12px}#eqSeek{margin:10px 0 14px}#eqCut{margin-bottom:14px}#eqCuts span{display:block;font-size:14px;font-weight:400}
+/* sound studio */
+#eqPic{position:sticky;top:0;z-index:3;display:block;width:100%;height:clamp(130px,22vh,170px);margin:12px 0 12px;border:1.5px solid var(--edge);border-radius:12px;background:var(--field);touch-action:pan-y}
+#eqSets,#eqFx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}#eqSets button,#eqFx button{grid-column:auto!important;min-width:0}#eqSets button{min-height:58px;padding:6px 8px;line-height:1.25}#eqSets b{display:block;font-size:16px}#eqSets span{display:block;font-size:14px;font-weight:400}
+#eqFx{grid-template-columns:repeat(6,1fr)}#eqFx button{grid-column:span 2!important;min-height:48px;padding:0 4px;font-size:15px}#eqFx button:nth-child(n+4){grid-column:span 3!important}#eqFx button.used::after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#2fa866;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
+#eqBands .key{display:inline-block;width:14px;height:14px;margin-right:7px;border-radius:4px;vertical-align:-1px;box-shadow:0 0 0 1px #0005}.b0{background:#f2b200}.b1{background:#f27a1a}.b2{background:#e5484d}.b3{background:#a855f7}.b4{background:#3b82f6}.b5{background:#14b8a6}
+#eqKinds button{font-size:15px;padding:0 4px}#eqNsay{margin:8px 0 0}#eqUndo{margin-bottom:6px}#eqFind{margin-top:14px}#eqFind summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+#eqHow{margin:0;padding-left:22px}#eqHow li{margin-bottom:4px}#eqSeek{margin:10px 0 14px}#eqCut{margin-bottom:14px}#eqCuts span{display:block;font-size:14px;font-weight:400}
+/* the live sound behind the 3D engine */
+#live{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--oncolour);opacity:.2}#live[hidden]{display:none}body.side #live,body.side #soundBtn{display:none}
+#soundBtn{right:16px;bottom:16px;background:#1a1814 var(--dkgrain)!important;color:#fff;border-radius:20px;padding:0 14px;min-height:36px!important;font-size:14px;border:0;box-shadow:inset 0 0 0 3px #1a1814,inset 0 0 0 4px #ffffff59!important}body.has-holds:not(.side) #soundBtn{bottom:auto;top:4px}
+.hears{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hears .wide{padding:0 6px}[data-hearstop]:disabled{opacity:.6}

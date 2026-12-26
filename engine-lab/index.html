@@ -64,8 +64,9 @@
     <button id="sideExit">Exit</button>
   </div>
   <div class="stage">
-    <canvas id="cv" aria-label="Moving 3D engine. Drag to turn, pinch to zoom."></canvas><div id="flat"></div>
+    <canvas id="live" aria-hidden="true"></canvas><canvas id="cv" aria-label="Moving 3D engine. Drag to turn, pinch to zoom."></canvas><div id="flat"></div>
     <button id="viewBtn" class="chip">View: 3D</button>
+    <button id="soundBtn" class="chip">Sound</button>
     <span id="camchip" hidden>Big cam</span>
     <div id="holds" hidden role="group" aria-label="Extras"></div>
     <button id="swap" class="chip">Engine / dash</button>
@@ -234,7 +235,7 @@
       <div class="f"><label for="fly">Flywheel</label><select id="fly"><option value="heavy">Heavy</option><option value="stock">Standard</option><option value="light">Lightweight</option><option value="race">Race</option></select><span class="hint" id="flyhint"></span></div>
       <div class="f" id="fMount"><label for="mount">Engine mounts</label><select id="mount"><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="solid">Solid</option></select><span class="hint" id="mounthint"></span></div>
       <div class="f"><span>Engine temperature</span><div class="seg slide three" role="group" aria-label="Engine temperature"><button data-temp="freeze">Very cold</button><button data-temp="cold">Cold</button><button data-temp="warm">Warm</button></div><span class="hint">Cold idles high and rough, then settles in about a minute. Very cold is -20°C: it stutters and stops, so press Start 3 or 4 times.</span></div>
-      <button class="wide" id="hearStart">Hear it start</button>
+      <div class="hears"><button class="wide" id="hearStart">Hear it start</button><button class="wide" data-hearstop>Hear it stop</button></div>
   </details>
   </div>
   <h2 class="group adv">Sound</h2>
@@ -255,6 +256,34 @@
 <section id="settings" class="screen" hidden>
   <h1 class="band">Engine settings</h1>
   <div class="list">
+  <details class="panel" id="sEq"><summary><svg class="sym" aria-hidden="true"><use href="#i-sEq"/></svg><span>Sound studio</span><b id="v-sEq"></b></summary>
+      <button class="wide" id="eqReset">Back to clean</button>
+      <h3>Ready-made sounds</h3>
+      <div id="eqSets" role="group" aria-label="Ready-made sounds"></div>
+      <button class="wide ghost" id="eqUndo" hidden>Undo</button>
+      <canvas id="eqPic" role="img" aria-label="Live picture of the sound, from lows to highs"></canvas>
+      <button class="wide" id="eqPlay">Play the engine</button>
+      <h3>Make your own</h3>
+      <div id="eqFx" role="group" aria-label="What to change"></div>
+      <p class="hint" id="eqSay"></p>
+      <div class="f" id="eqTimeF" hidden><label><span id="eqTimeN"></span>: <output id="eqTimeO"></output><input type="range" id="eqTime" min="40" max="900" step="1"></label></div>
+      <div id="eqBands"></div>
+      <button class="wide ghost" id="eqZero"></button>
+      <h3>Noise</h3>
+      <div class="seg" id="eqKinds" role="group" aria-label="Kind of noise"></div>
+      <p class="hint" id="eqNsay"></p>
+      <div class="f"><label>Amount: <output id="eqNoiseO"></output><input type="range" id="eqNoise" data-step="5" min="0" max="100" step="1" aria-label="Amount of noise"></label></div>
+      <h3>More</h3>
+      <label class="tick"><input type="checkbox" id="liveOn"> Show the live sound on Drive</label>
+      <div class="f"><label>Exhaust ring: <output data-out="ring"></output><input type="range" data-vol="ring" min="0" max="100" step="5"></label><span class="hint">Echo inside the exhaust pipe. Lower means less ringing.</span></div>
+      <details id="eqFind"><summary>Find one bad pitch</summary>
+      <ol class="hint" id="eqHow"><li>Press "Make this pitch loud".</li><li>Slide until the bad sound is loudest.</li><li>Take it out.</li></ol>
+      <button class="wide" id="eqSeek" aria-pressed="false"></button>
+      <div class="f"><label>Pitch: <output id="eqHzo"></output><input type="range" id="eqHz" data-step="1" min="0" max="100" step="1" aria-label="Pitch"></label></div>
+      <button class="wide" id="eqCut"></button>
+      <div class="f" id="eqCutsF" hidden><span>Taken out</span><div class="feels" id="eqCuts"></div></div>
+      </details>
+  </details>
   <details class="panel" id="sLook" open><summary><svg class="sym" aria-hidden="true"><use href="#i-sLook"/></svg><span>Colour, dark mode and text</span><b id="v-sLook"></b></summary>
   <div class="f"><span>Drawing style</span><div id="looks" class="seg" role="group" aria-label="Drawing style"><button data-look="comic">Comic</button><button data-look="real">Real</button></div></div>
   <div id="modes" class="seg" role="group" aria-label="Light or dark"></div>
@@ -283,25 +312,10 @@
       <div class="f"><label>Second turbo whoosh: <output data-out="volStage"></output><input type="range" data-vol="volStage" min="0" max="250" step="5"></label></div>
       <div class="f"><label>Gearbox sounds: <output data-out="volBox"></output><input type="range" data-vol="volBox" min="0" max="250" step="5"></label></div>
       <div class="f"><label>Starter motor: <output data-out="volStart"></output><input type="range" data-vol="volStart" min="0" max="250" step="5"></label><span class="hint">Starter clips made with elevenlabs.io.</span></div>
+      <div class="f"><label>Turning off: <output data-out="volStop"></output><input type="range" data-vol="volStop" min="0" max="250" step="5"></label><span class="hint">The last turns, the shake, and the hot metal ticking.</span><button class="wide" data-hearstop>Hear it stop</button></div>
       <div class="f"><label>Gear whine: <output data-out="volGear"></output><input type="range" data-vol="volGear" min="0" max="250" step="5"></label></div>
       <button class="wide" data-back="levels">Restore sound levels</button>
       <button class="wide ghost" data-undo="levels" hidden>Undo</button>
-  </details>
-  <details class="panel" id="sEq"><summary><svg class="sym" aria-hidden="true"><use href="#i-sEq"/></svg><span>Sound tuner</span><b id="v-sEq"></b></summary>
-      <p class="hint">Turn down the parts of the sound that annoy you.</p>
-      <canvas id="eqPic" role="img" aria-label="Picture of the sound from low to high pitch. The red area is where most people find sounds unpleasant."></canvas>
-      <p class="hint" id="eqKey">Blue is the sound now. The thick line is your setting. Most people dislike sounds in the red area.</p>
-      <button class="wide" id="eqPlay">Play the engine</button>
-      <div class="chips" id="eqSets" role="group" aria-label="Ready-made settings"></div>
-      <div id="eqBands"></div>
-      <div class="f"><label>Exhaust ring: <output data-out="ring"></output><input type="range" data-vol="ring" min="0" max="100" step="5"></label><span class="hint">Echo inside the exhaust pipe. Lower means less ringing.</span></div>
-      <h3>Find one bad pitch</h3>
-      <ol class="hint" id="eqHow"><li>Press "Make this pitch loud".</li><li>Slide until the bad sound is loudest.</li><li>Take it out.</li></ol>
-      <button class="wide" id="eqSeek" aria-pressed="false"></button>
-      <div class="f"><label>Pitch: <output id="eqHzo"></output><input type="range" id="eqHz" data-step="1" min="0" max="100" step="1" aria-label="Pitch"></label></div>
-      <button class="wide" id="eqCut"></button>
-      <div class="f" id="eqCutsF" hidden><span>Taken out</span><div class="feels" id="eqCuts"></div></div>
-      <button class="wide ghost" id="eqReset">Restore the sound tuner</button>
   </details>
   <details class="panel" id="sBuzz"><summary><svg class="sym" aria-hidden="true"><use href="#i-sBuzz"/></svg><span>Vibration</span><b id="v-sBuzz"></b></summary>
       <p class="hint" id="buzzNo" hidden>This phone or browser cannot vibrate from here. An iPhone never lets a web page do it. Android phones can.</p>
@@ -326,7 +340,7 @@
   </details>
   </div>
   <button id="whatsNew" class="wide" hidden>What’s new</button>
-  <p class="hint note">All sound is made live from your settings. No recordings. On a phone, turn silent mode off.</p>
+  <p class="hint note">The engine sound is made live from your settings. Only the starting sounds are clips. On a phone, turn silent mode off.</p>
   <button id="secret" aria-label="Small face" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9.200v1.200M15 9.200v1.200M8 14.300c2 2.600 6 2.600 8 0"/></svg></button>
 </section>
 
