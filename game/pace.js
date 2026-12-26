@@ -34,5 +34,24 @@ function merge(root) {
     const m = new T.Mesh(g, l[0].material); m.renderOrder = l[0].renderOrder; m.layers.mask = l[0].layers.mask; root.add(m); for (const o of l) o.removeFromParent(); joined += l.length; }
   return joined;
 }
-G.Pace = { make, merge, STEPS };
+// how sharp the road is drawn in a race. next(now) is called for every picture and gives the sharpness, 1 = full.
+// A slow phone goes down a step within half a second. A level that worked is remembered for a day, and a phone with time to spare tries one step up at the next run
+const RACE = 'car-app-pace-race', SHARP = [1, .8, .66, .55, .45];
+function race() {
+  let n = matchMedia('(pointer: coarse)').matches && devicePixelRatio > 1.5 ? 1 : 0, bad = [0, 0, 0, 0, 0], last = -1e9, took = 16, count = 0, fresh = true, good = 0;
+  try { const v = JSON.parse(localStorage.getItem(RACE)); if (v && Date.now() - v.at < DAY && SHARP[v.n]) { n = v.n; if (Array.isArray(v.bad)) bad = v.bad; } } catch {}
+  const keep = () => { try { localStorage.setItem(RACE, JSON.stringify({ n, bad, at: Date.now() })); } catch {} };
+  return { get quality() { return SHARP[n]; }, get level() { return n; }, get fresh() { return fresh; },
+    next(now) {
+      const gap = now - last; last = now; fresh = gap > 1500; // the first picture of a run
+      if (fresh) { if (good > 600 && n && bad[n - 1] < 2) { n--; keep(); } good = 0; count = -12; took = 16; return SHARP[n]; }
+      if (++count < 0) return SHARP[n]; // the first pictures are always slow
+      took += (Math.min(gap, 200) - took) * .12; if (took < 19) good++; else good = 0;
+      if (count > 24 && took > 23 && n < SHARP.length - 1) { bad[n]++; n = Math.min(SHARP.length - 1, n + (took > 40 ? 2 : 1)); count = -4; took = 16; good = 0; keep(); }
+      return SHARP[n];
+    } };
+}
+// a 120 Hz screen asks for twice as many pictures as a game needs, and that makes the phone hot and then slow. True = leave this one out
+const spare = gap => gap >= 0 && gap < 10.5;
+G.Pace = { make, merge, race, spare, STEPS, SHARP };
 })(globalThis);

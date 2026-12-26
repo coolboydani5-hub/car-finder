@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="motion.css">
 </head>
 <body data-area="traffic" class="idle">
+<script src="loading/loading.js" data-game="traffic"></script>
 <canvas id="road" aria-label="Road with traffic"></canvas>
 <div id="hud">
   <div class="top"><button id="viewbtn">View</button><button id="pause">Pause</button></div>
@@ -73,6 +74,7 @@
     <div class="field">Play <div class="chips" role="group" aria-label="Play"><button type="button" data-hands="1" aria-pressed="false">One thumb</button><button type="button" data-hands="2" aria-pressed="true">Two hands</button></div></div>
     <div class="field wrap" id="steerpick">Steering <div class="chips" role="group" aria-label="Steering"><button type="button" data-steer="half">Half wheel</button><button type="button" data-steer="full">Full wheel</button><button type="button" data-steer="arrows">Arrows</button><button type="button" data-steer="slide">Slide</button></div></div>
     <div class="field" id="feelpick">Turning <div class="chips" role="group" aria-label="How quickly the wheel turns" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-feel="calm">Calm</button><button type="button" data-feel="normal">Normal</button><button type="button" data-feel="quick">Quick</button></div></div>
+    <div class="field" id="backpick">Spring back <div class="chips" role="group" aria-label="How quickly the wheel goes back to the middle" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-back="soft">Soft</button><button type="button" data-back="medium">Medium</button><button type="button" data-back="strong">Strong</button></div></div>
     <div class="field" id="gearpick">Gears <div class="chips" role="group" aria-label="Gears"><button type="button" data-gears="auto" aria-pressed="true">Automatic</button><button type="button" data-gears="manual" aria-pressed="false">Manual</button></div><input type="checkbox" id="manual" hidden></div>
     <div class="field">View <div class="chips" role="group" aria-label="View" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-view="behind" aria-pressed="true">Behind</button><button type="button" data-view="driver" aria-pressed="false">Driver seat</button></div></div>
     <div class="field">Time <div class="chips" role="group" aria-label="Time" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-time="day" aria-pressed="false">Day</button><button type="button" data-time="sunset" aria-pressed="true">Sunset</button><button type="button" data-time="night" aria-pressed="false">Night</button><button type="button" data-time="rain" aria-pressed="false">Rain</button></div></div>
@@ -89,6 +91,7 @@
       <label class="check"><input type="checkbox" id="auto"> Gas stays on by itself (two hands)</label>
       <label class="check"><input type="checkbox" id="toon" checked> Cartoon look</label>
       <label class="check"><input type="checkbox" id="calm"> Calm screen (less movement)</label>
+      <label class="check"><input type="checkbox" id="buzz" checked> Vibration</label>
       <label class="check"><input type="checkbox" id="fx" checked> Sound studio effects (your phone works harder)</label>
       <label class="check"><input type="checkbox" id="mute"> Sound off</label>
     </details>
@@ -149,6 +152,7 @@
 <script src="traffic.js"></script>
 <script src="chase.js"></script>
 <script src="carmodel.js"></script>
+<script src="plate.js"></script>
 <script src="racecars.js"></script>
 <script src="town.js"></script>
 <script src="scene-more.js"></script>
@@ -163,6 +167,7 @@
 <script src="tdash.js"></script>
 <script src="steer.js"></script>
 <script src="road-sound.js"></script>
+<script src="buzz.js"></script>
 <script src="game.js"></script>
 <script src="motion.js"></script>
 </body>

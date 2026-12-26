@@ -72,6 +72,7 @@
     <button id="swap" class="chip">Engine / dash</button>
     <div id="tree" hidden role="img" aria-label="Start lights"><i></i><i></i><i></i></div>
     <div id="rider" hidden><span id="riderSay" role="status"></span><canvas id="riderFace" aria-hidden="true"></canvas></div>
+    <div id="sticks" aria-hidden="true"></div>
     <p id="toast" role="status"></p>
   </div>
   <div class="dashwrap"><div id="lights" aria-hidden="true"></div><div id="tempbar" hidden></div><div id="batt" hidden role="img"><div class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="battpc"></b><span id="battsay"></span></div><div class="bezel"><canvas id="dash" aria-label="Dashboard. Tap to change style."></canvas></div></div>
@@ -286,6 +287,7 @@
   </details>
   <details class="panel" id="sLook" open><summary><svg class="sym" aria-hidden="true"><use href="#i-sLook"/></svg><span>Colour, dark mode and text</span><b id="v-sLook"></b></summary>
   <div class="f"><span>Drawing style</span><div id="looks" class="seg" role="group" aria-label="Drawing style"><button data-look="comic">Comic</button><button data-look="real">Real</button></div></div>
+  <label class="tick"><input type="checkbox" id="stickOn"> Impact stickers on Drive</label>
   <div id="modes" class="seg" role="group" aria-label="Light or dark"></div>
   <div class="f"><span>Text style</span><div id="fonts" role="group" aria-label="Text style"></div></div>
   <div id="colours" role="group" aria-label="Colour"></div>
@@ -323,7 +325,8 @@
       <label class="tick"><input type="checkbox" id="buzz"> Vibrate with the engine</label>
       <label class="tick" id="fbuzzIdle"><input type="checkbox" id="buzzIdle"> Also at idle</label>
       <span class="hint">At idle you feel the engine rock softly. Turn this off if it bothers you.</span>
-      <div class="f" id="buzzTry"><span>Try one</span><div class="feels"><button data-feel="idle">Idle</button><button data-feel="vtec">VTEC</button><button data-feel="flutter">Turbo flutter</button><button data-feel="shift">Gear change</button><button data-feel="limiter">Rev limiter</button><button data-feel="bang">Pops</button></div><span class="hint">Nothing? Check that the phone is not on silent or saving battery.</span></div>
+      <label class="tick" id="fbuzzRev"><input type="checkbox" id="buzzRev"> Stronger as the revs rise</label>
+      <div class="f" id="buzzTry"><span>Try one</span><div class="feels"><button data-feel="idle">Idle</button><button data-feel="rev">Revs rising</button><button data-feel="vtec">VTEC</button><button data-feel="flutter">Turbo flutter</button><button data-feel="shift">Gear change</button><button data-feel="limiter">Rev limiter</button><button data-feel="bang">Pops</button></div><span class="hint">Nothing? Check that the phone is not on silent or saving battery.</span></div>
       </div>
   </details>
   <details class="panel" id="sPic"><summary><svg class="sym" aria-hidden="true"><use href="#i-sPic"/></svg><span>3D engine</span><b id="v-sPic"></b></summary>
@@ -363,5 +366,6 @@
 <script src="three.min.js"></script><script src="units.js"></script><script src="engines.js"></script><script src="dsp.js"></script><script src="stages.js"></script><script src="econ.js"></script><script src="plumb.js"></script><script src="view.js"></script><script src="gauge.js"></script><script src="dials.js"></script><script src="dash.js"></script><script src="dash2.js"></script><script src="famous.js"></script><script src="famous-more.js"></script><script src="famous-race.js"></script><script src="eq.js"></script><script src="app.js"></script><script src="eq-panel.js"></script><script src="extras.js"></script><script src="look.js"></script><script src="simple.js"></script><script src="holds.js"></script><script src="recipe.js"></script><script src="steps.js"></script><script src="sliders.js"></script><script src="buzz.js"></script><script src="vibe.js"></script>
 <script src="rider-lines.js"></script>
 <script src="rider.js"></script>
+<script src="stickers.js"></script>
 </body>
 </html>

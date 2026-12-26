@@ -117,6 +117,7 @@ function board4() {
   $('wlist').textContent = ''; for (const id in W.MACHINES) { const b = document.createElement('button'), m = W.info(id), t = document.createElement('b'), k = document.createElement('small'), ok = W.has(id); b.type = 'button'; b.disabled = !ok; b.setAttribute('aria-pressed', id === W.machine); t.textContent = m.name; k.textContent = ok ? m.kind : `Level ${W.MACHINES[id].open}`; b.append(t, k); b.onclick = () => { W.machine = id; $('mine').value = 'e0'; lists(); }; $('wlist').append(b); }
   $('wabout').textContent = w.text; $('wprize').textContent = `Prize: ${cash(pay(n.prize) * (W.won(i) ? .3 : 1))}`; $('wprev').disabled = i === 0; $('wnext').disabled = !Goscote.test && i >= W.open || i >= W.RACES.length - 1; }
 $('wprev').onclick = () => { Wonder.pick--; lists(); }; $('wnext').onclick = () => { Wonder.pick++; lists(); };
+Plate.card($('garage').nextElementSibling);
 // ---- my garage: try anything on the car first, then buy it once
 const TABS = [['color', 'Paint'], ['rim', 'Rims'], ['tyre', 'Tyres'], ['decal', 'Decals'], ['number', 'Number'], ['power', 'Power']], DOTS = [['Factory', null], ['White', '#f0f0ee'], ['Black', '#17181c'], ['Gold', '#c79a3a'], ['Red', '#c8161d'], ['Blue', '#1f56c8'], ['Green', '#17a35a'], ['Purple', '#7a1fd0']], UP = { stage: ['Engine stage', [3000, 8000, 20000], ['Standard engine', 'Remap', 'Intake and exhaust', 'Big turbo or blower']], tyres: ['Tyres', [1500, 4000, 9000], ['Road tyres', 'Sport tyres', 'Semi-slicks', 'Drag slicks']], nos: ['Nitrous', [5000, 10000, 18000], ['None', 'Small bottle', 'Big bottle', 'Huge bottle']] };
 let axleOn = 'both'; const STOCK = { rim: 'stock', rimColor: 'stock', rimSize: 0, rimFinish: 'stock', rimGloss: 'stock', rimGlow: 0, tyre: 'none', tyreColor: '#f3efe2' }, LIGHTS = [['Off', null], ['White', '#f0f0ee'], ['Red', '#ff2a1e'], ['Orange', '#ff8a1e'], ['Green', '#2dff7a'], ['Blue', '#2a7bff'], ['Purple', '#a03cff'], ['Pink', '#ff4fb0']], INKS = [['White', '#f3efe2'], ['Yellow', '#ffc917'], ['Orange', '#ff7a1e'], ['Red', '#e0231c'], ['Pink', '#ff4fb0'], ['Blue', '#2a7bff'], ['Green', '#2fc46a'], ['Purple', '#8d4cf0']];
@@ -275,7 +276,7 @@ $('back').onclick = () => { if (parent !== window) parent.postMessage('close-dra
 const app = new URLSearchParams(location.search).has('app'), tell = m => { if (parent !== window) parent.postMessage(m, '*'); };
 function wide(on) { if (app) tell({ type: 'wide', on }); }
 if (app) { $('back').hidden = true; $('lab').hidden = parent === window; $('lab').onclick = () => tell({ type: 'open-lab' }); }
-addEventListener('message', e => { const type = e.source === parent && e.data && e.data.type; if (type === 'hidden') { if (show3d) Showroom.run(false); quit(); if (ctx) ctx.suspend(); } if (type === 'shown' && state === 'menu') { if (show3d) Showroom.run(true); Object.assign(garage, store('car-app-game-garage')); lists(); preview(); } });
+addEventListener('message', e => { const type = e.source === parent && e.data && e.data.type; if (type === 'hidden') { if (show3d) Showroom.run(false); quit(); if (ctx) ctx.suspend(); } if (type === 'shown' && state === 'menu') { if (show3d) Showroom.run(true); Object.assign(garage, store('car-app-game-garage')); Goscote.reload(); Career.reload(); Weather.reload(); const m = store('car-app-drag-mode'); if (m && m !== mode) setMode(m); lists(); preview(); } });
 window.goBack = () => { if (!$('friendbox').hidden) { friends(false); return true; } if (state === 'menu') return false; quit(); return true; }; // Android's back button. true means it was used here
 if (!app && parent !== window) try { if (!parent.document.getElementById('todrag')) $('back').hidden = true; } catch {}
 
@@ -321,9 +322,10 @@ function follow(dt) {
 // vibration follows the engine: each one starts with the thing you hear or see
 function feel() {
   const B = window.Buzz; if (!B) return; const a = st.me, w = was, x = a.rpm / red;
-  if (a.nosOn && !w.nosOn) buzz('nitrous'); if (a.thump > .18 && !(w.thump > .18)) buzz('land', clamp(a.thump, .4, 1)); if (state === 'warm' && x > .4 && a.slide >= 0 && performance.now() - (w.burnAt || 0) > 210) { w.burnAt = performance.now(); buzz('idle', x); }
+  if (a.nosOn && !w.nosOn) buzz('nitrous'); if (a.thump > .18 && !(w.thump > .18)) buzz('land', clamp(a.thump, .4, 1));
   w.nosOn = a.nosOn; w.thump = a.thump;
-  if (!a.gone) B.hum(a.rpm, .35 + .65 * x); else if (!a.finish && a.shake > .25) B.hum(a.rpm, a.shake * .8);
+  // at idle: one soft pulse for each beat. Above that the vibration rises with the revs
+  if (a.finish || a.blown) B.rev(0); else if (x < .24) { if (!a.gone) B.hum(a.rpm, .35 + .65 * x); } else B.rev(x, held.gas ? 1 : .35);
 }
 let lights = [], high = 0, near = 0;
 const VERDICT = { perfect: 'perfect', good: 'good', early: 'early', late: 'late' };
@@ -375,6 +377,7 @@ function board(dt) {
 // ten small lights above the dashboard. Yellow: nearly there. All green: change now. Red: too late
 function leds(a, z) { const x = a.rpm / red, on = a.gone && z && !a.shift, n = on ? clamp((x - (z - .24)) / .2, 0, 1) * 10 : 0, c = x > z + .035 ? 'r' : x > z - .035 ? 'g' : 'y', k = on ? c + Math.floor(n) : ''; if (k === was.leds) return; was.leds = k; $('leds').className = on ? 'on ' + c : ''; [...$('leds').children].forEach((e, i) => e.classList.toggle('lit', on && (c !== 'y' || i < n))); }
 function frame(t) {
+  if (Pace.spare(t - last)) { requestAnimationFrame(frame); return; }
   const dt = Math.min(.1, (t - last) / 1000); last = t; watch(); pedals(dt); follow(dt); if ($('menu').hidden && !flat) draw(dt); board(dt); requestAnimationFrame(frame);
 }
 if (window.Buzz) { $('buzz').checked = Buzz.on; $('buzz').onchange = () => { Buzz.set($('buzz').checked); buzz('good'); }; } $('mute').addEventListener('change', () => RS('mute', { on: $('mute').checked }));
@@ -386,5 +389,5 @@ try { if (!flat) { Showroom.init($('car')); show3d = true; Showroom.calm = $('ca
 $('calm').addEventListener('change', () => { Showroom.calm = $('calm').checked; }); $('toon').checked = store('car-app-drag-toon') !== false; Scene3D.setLook && !flat && Scene3D.setLook($('toon').checked); $('toon').onchange = () => { store('car-app-drag-toon', $('toon').checked); Scene3D.setLook($('toon').checked); };
 modes(); lists(); looks(); if (mode === 'garage') shopping(); if (!flat) { preview(); Scene3D.ready()?.then(preview); }
 // the signs in the 3D places use the new fonts, so wait for them, but not for long
-Promise.race([Promise.all(['Bangers', 'Knewave', 'Saira Stencil One', 'Black Ops One', 'Rye', 'Reem Kufi'].map(f => document.fonts.load(`40px "${f}"`))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => { showScene(); if (show3d && state === 'menu' && !document.hidden) Showroom.run(true); if (show3d) Scene3D.soon(() => state === 'menu'); }); requestAnimationFrame(frame);
+Promise.race([Promise.all(['Bangers', 'Knewave', 'Saira Stencil One', 'Black Ops One', 'Rye', 'Reem Kufi'].map(f => document.fonts.load(`40px "${f}"`))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => { showScene(); if (show3d && state === 'menu' && !document.hidden) Showroom.run(true); if (show3d) Scene3D.soon(() => state === 'menu' && frameElement?.style.visibility !== 'hidden', () => daytime, () => draw(0)); }); requestAnimationFrame(frame);
 })();

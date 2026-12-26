@@ -395,7 +395,7 @@ body:has(#batt:not([hidden])){--more:24px}body:has(#tempbar:not([hidden])){--mor
 /* the secret passenger */
 #secret{display:block;margin:0 0 0 auto!important;justify-self:end;align-self:flex-end;width:44px;height:44px;min-height:44px;padding:11px;border:0;background:none!important;box-shadow:none!important;opacity:.4}#secret svg{width:22px;height:22px;display:block;fill:none;stroke:var(--soft);stroke-width:1.700;stroke-linecap:round}
 #secret[aria-pressed=true]{opacity:1}#secret[aria-pressed=true] svg{fill:#ffce3c;stroke:#3b2410}
-#rider{position:absolute;right:6px;top:0;display:flex;align-items:center;pointer-events:none;z-index:2}#rider[hidden]{display:none}#riderFace{width:104px;height:104px;flex:none}
+#rider{position:absolute;right:6px;top:0;display:flex;align-items:center;pointer-events:none;z-index:2}#rider[hidden]{display:none}#riderFace{width:116px;height:116px;flex:none}
 #riderSay{background:#fff;color:#1b1b19;font-size:16px;font-weight:700;line-height:1.200;padding:9px 13px;border-radius:16px 16px 4px 16px;margin-right:-6px;opacity:0;transform:translateX(10px) scale(.9);transform-origin:right;transition:opacity .18s,transform .18s;box-shadow:0 3px 10px #0004;width:max-content;max-width:min(230px,calc(100vw - 124px));text-wrap:balance}#riderSay.in{opacity:1;transform:none}
 body.has-holds:not(.side) #rider{top:40px}
 body.side #rider{position:fixed;top:0;right:auto;left:39%;flex-direction:row-reverse}body.side #riderFace{width:76px;height:76px}body.side #riderSay{font-size:15px;padding:6px 11px;max-width:220px;margin:0 0 0 -4px;border-radius:16px 16px 16px 4px;transform-origin:left}
@@ -484,3 +484,5 @@ body.has-holds:not(.clean):not(.side) #drive{grid-template-rows:auto minmax(142p
 #live{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--oncolour);opacity:.2}#live[hidden]{display:none}body.side #live,body.side #soundBtn{display:none}
 #soundBtn{right:16px;bottom:16px;background:#1a1814 var(--dkgrain)!important;color:#fff;border-radius:20px;padding:0 14px;min-height:36px!important;font-size:14px;border:0;box-shadow:inset 0 0 0 3px #1a1814,inset 0 0 0 4px #ffffff59!important}body.has-holds:not(.side) #soundBtn{bottom:auto;top:4px}
 .hears{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hears .wide{padding:0 6px}[data-hearstop]:disabled{opacity:.6}
+/* impact stickers: comic words that hit and are gone in a second */
+#sticks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}body.side #sticks{display:none}body.has-holds:not(.side) #rider{top:34px}body.has-holds:not(.side) #riderFace{width:74px;height:74px}#sticks svg{position:absolute;width:132px;height:92px;margin:-46px 0 0 -66px;overflow:visible;opacity:0;will-change:transform,opacity}

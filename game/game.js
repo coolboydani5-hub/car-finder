@@ -113,10 +113,11 @@ document.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { stars 
 document.querySelectorAll('[data-chase]').forEach(b => b.onclick = () => { chases = b.dataset.chase; store('car-app-game-chases', chases); choices_(); });
 document.querySelectorAll('button[data-steer]').forEach(b => b.onclick = () => { Steer.style = b.dataset.steer; layout(); });
 document.querySelectorAll('[data-feel]').forEach(b => b.onclick = () => { Steer.feel = b.dataset.feel; layout(); });
-choices_(); Steer.live = () => state === 'run' && !single();
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { Steer.back = b.dataset.back; layout(); });
+Plate.card($('resume')); choices_(); Steer.live = () => state === 'run' && !single();
 function layout() {
   document.querySelectorAll('[data-hands]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.hands === hands));
-  document.body.classList.toggle('single', single()); document.body.classList.toggle('manual', manual()); document.body.dataset.steer = single() ? 'none' : Steer.style; $('pads').hidden = single(); $('one').hidden = !single(); $('gears').hidden = !manual(); $('gearpick').hidden = $('steerpick').hidden = single(); $('feelpick').hidden = single() || Steer.style === 'arrows';
+  document.body.classList.toggle('single', single()); document.body.classList.toggle('manual', manual()); document.body.dataset.steer = single() ? 'none' : Steer.style; $('pads').hidden = single(); $('one').hidden = !single(); $('gears').hidden = !manual(); $('gearpick').hidden = $('steerpick').hidden = single(); $('feelpick').hidden = single() || Steer.style === 'arrows'; $('backpick').hidden = single() || Steer.style === 'slide'; document.querySelectorAll('[data-back]').forEach(b => b.setAttribute('aria-pressed', b.dataset.back === Steer.back));
   document.querySelectorAll('[data-gears]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.gears === 'manual') === $('manual').checked)); document.querySelectorAll('button[data-steer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.steer === Steer.style)); document.querySelectorAll('[data-feel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === Steer.feel)); arrow(); measure();
 }
 // how high the dashboard is. The dials take what is left above the controls
@@ -211,12 +212,18 @@ function pass(c, closing) {
   score.risk += pts; score.mult = Math.min(20, score.mult + add); score.quiet = 0; score.passes++; bottle = Math.min(TANK[level('nos')], bottle + .5); score.bestPass = Math.max(score.bestPass, pts);
   pop(`${word} +${pts}`, base === 100 ? '#ffb52e' : '#fff');
 }
+// ---- vibration: it rises with the revs, and short hits cut in for a knock, a gear change, the nitrous and a crash
+let shook = false, felt = { gear: 0, nos: false }; $('buzz').checked = Buzz.on; $('buzz').onchange = () => { Buzz.set($('buzz').checked); Buzz.play('good'); };
+function feel() {
+  const go = (state === 'run' || state === 'key' && st.rpm > 500) && !document.hidden; if (!go) { if (shook) Buzz.rev(0); shook = false; return; }
+  shook = true; if (state === 'run') { if (st.gear && felt.gear && st.gear !== felt.gear) Buzz.play('shift', .5); if (boosting && !felt.nos) Buzz.play('nitrous'); } felt.gear = st.gear; felt.nos = boosting; Buzz.rev(st.rpm / red, single() || held.gas ? 1 : .3);
+}
 // ---- collisions. Speed is shared out by weight (momentum), so a lorry hardly moves and a car is thrown aside
 const setSpeed = v => { me.v = Math.max(0, v); hold = .14; if (node) node({ vset: me.v }); };
 function damage(n, x, z) {
   n *= S_().hurt;
   me.damage = Math.min(1, me.damage + n / 100); trauma = Math.min(1, trauma + .25 + n / 60); hurt = Math.min(1, .35 + n / 60); score.hits++; score.mult = Math.max(1, score.mult * .75);
-  if (node) node({ crash: Math.min(1, .25 + n / 70) }); const side = Math.sign(me.x - x) || 1; fx.push({ k: 'spark', x: (me.x + x) / 2, y: .5, z, n: 12 + n * .5 | 0, side }); if (n > 14) fx.push({ k: 'bit', x: (me.x + x) / 2, z, n: 3 + n / 12 | 0 }, { k: 'smoke', x: (me.x + x) / 2, y: .5, z, n: 4 });
+  Buzz.play('land', clamp(.3 + n / 50, 0, 1)); if (node) node({ crash: Math.min(1, .25 + n / 70) }); const side = Math.sign(me.x - x) || 1; fx.push({ k: 'spark', x: (me.x + x) / 2, y: .5, z, n: 12 + n * .5 | 0, side }); if (n > 14) fx.push({ k: 'bit', x: (me.x + x) / 2, z, n: 3 + n / 12 | 0 }, { k: 'smoke', x: (me.x + x) / 2, y: .5, z, n: 4 });
 }
 function hit(c) {
   const dx = me.x - c.x, ox = (c.w + W) / 2 - Math.abs(dx), oz = (c.len + LEN) / 2 - Math.abs(c.z), n = Math.sign(dx) || 1, a = c.m / (ME + c.m), b = ME / (ME + c.m), fresh = c.cool <= 0; c.cool = .45; c.hit = true;
@@ -234,7 +241,7 @@ function hit(c) {
 let why = '';
 function crash(v, side) {
   if (state !== 'run' || run.safe) { me.damage = 0; return; } why = me.damage >= 1 && v < 30 ? 'Your car was too damaged.' : `You crashed at ${Math.round(v * MPH)} mph.`;
-  state = 'crash'; SOUND('siren', null); SOUND('on', 'quit'); $('offer').hidden = true; if (chase && !chase.over && chase.held) chaseLog.push({ text: chase.kind === 'police' ? 'Police chase' : `Chase with ${chase.who.name}`, won: false, pay: 0 }); crashT = 0; crashSide = Math.sign(side) || 1; me.damage = 1; trauma = .8; flash = .25; hold = 9; me.vx += crashSide * (2 + v * .05); wreck = { v: Math.max(me.v, v * .55), yaw: me.yaw, roll: v > 47, down: false }; me.lift = me.tumble = 0;
+  state = 'crash'; Buzz.play('broken'); SOUND('siren', null); SOUND('on', 'quit'); $('offer').hidden = true; if (chase && !chase.over && chase.held) chaseLog.push({ text: chase.kind === 'police' ? 'Police chase' : `Chase with ${chase.who.name}`, won: false, pay: 0 }); crashT = 0; crashSide = Math.sign(side) || 1; me.damage = 1; trauma = .8; flash = .25; hold = 9; me.vx += crashSide * (2 + v * .05); wreck = { v: Math.max(me.v, v * .55), yaw: me.yaw, roll: v > 47, down: false }; me.lift = me.tumble = 0;
   if (node) { node({ gas: 0, slider: 0 }); node({ nos: 0, crash: 1 }); node({ stop: 1 }); } boosting = false; for (const k in held) held[k] = 0; pop('');
   fx.push({ k: 'spark', x: me.x, y: .5, z: 2, n: 80 }, { k: 'bit', x: me.x, z: 2, n: 16 }, { k: 'smoke', x: me.x, y: .6, z: 1.8, n: 16 }); document.body.classList.add('crashed');
 }
@@ -267,13 +274,13 @@ function step(dt) {
   // steering: the wheel turns smoothly to where you ask, so a short tap is a small move and a long press is a big one
   const max = gripK * Math.min(8.5 + susp * .8, Math.max(me.v * .2, me.v > 1 ? 1.5 : 0)), off = LANES[lane] - me.x; burst -= dt; stab -= dt;
   if (single()) { const k = (6.4 + tyre * .5 + susp * .4) * gripK; me.vx += clamp(k * k * off - 2 * k * me.vx, -60, 60) * dt; me.vx = clamp(me.vx, -max * 1.25, max * 1.25); }
-  else { const arrows = held.right - held.left, wheel = Steer.style !== 'arrows' && !arrows, ask = wheel ? Steer.value(me.x, pull / Math.max(1, max)) : arrows, quick = wheel ? 17 + susp * 2 : ask * steer < 0 ? 15 : ask ? 7.5 + tyre * .8 : 9.5 + susp; steer += (ask - steer) * Math.min(1, dt * quick); me.vx += (steer * max - me.vx) * Math.min(1, dt * (14 + tyre + susp) * gripK * gripK); }
+  else { const arrows = held.right - held.left, wheel = Steer.style !== 'arrows' && !arrows, ask = wheel ? Steer.value(me.x, pull / Math.max(1, max)) : arrows, quick = wheel ? 17 + susp * 2 : ask * steer < 0 ? 15 : ask ? 7.5 + tyre * .8 : Steer.release + susp, letGo = wheel ? Steer.wheel && !Steer.held : !ask; steer += (ask - steer) * Math.min(1, dt * quick); me.vx += (steer * max - me.vx) * Math.min(1, dt * ((letGo ? Steer.settle : 14) + tyre + susp) * gripK * gripK); }
   // a bend pushes the car to the outside: speed x speed / radius. The tyres hold it until the push is too big, then they slide, smoke, and cost you speed
   const c = route.curve(dist), side = c * me.v * me.v, room = (8.4 + tyre * .9) * gripK; pull += (side * S_().push * .92 - pull) * Math.min(1, dt * 4); me.x += (me.vx - pull * (single() ? .22 : 1)) * dt;
   const over_ = clamp((Math.abs(side) * (single() ? .7 : 1) + Math.abs(me.vx) * .22 - room * .8) / (room * .5), 0, 1), want_ = Math.max(over_, braking && me.v > 14 ? .3 + .3 * clamp(me.v / 50, 0, 1) : 0); slide_ += (want_ - slide_) * Math.min(1, dt * (want_ > slide_ ? 9 : 4)); const scrub = Math.round(over_ * 14) / 2; if (scrub !== scrubbed && node) { scrubbed = scrub; node({ scrub }); } top_ = Math.max(top_ - dt * .4, me.v); usual += (me.v - usual) * dt / 10; best = Math.max(43, top_ * .5 + usual * .56); // how quick you really are: it sets how quick rivals and police are
   // after a knock the car wobbles, then straightens itself
-  me.w += (-me.yaw * 34 - me.w * 7) * dt; me.yaw += me.w * dt; let rub = 0;
-  for (const [w, s] of [[WALL[0], -1], [WALL[1], 1]]) if ((me.x - w) * s >= 0) { me.x = w; const bang = me.vx * s; if (bang > 3.2) { damage(bang * 1.9, me.x + s * 2, .5); me.w -= s * bang * .12; pop('Hit the barrier', '#ff9a8f'); } me.vx = bang > 3.2 ? -s * bang * .35 : Math.min(0, me.vx * s) * s; if (me.v > 8) { rub = 1; if (Math.random() < dt * 60) fx.push({ k: 'spark', x: me.x + s * 1.1, y: .5, z: 1, n: 2, side: -s }); if (hold <= 0) setSpeed(me.v - .5); me.damage = Math.min(1, me.damage + .035 * dt); } }
+  me.w += (-me.yaw * 30 - me.w * 9.5) * dt; me.yaw += me.w * dt; let rub = 0;
+  for (const [w, s] of [[WALL[0], -1], [WALL[1], 1]]) if ((me.x - w) * s >= 0) { me.x = w; const bang = me.vx * s; if (bang > 3.2) { damage(bang * 1.9, me.x + s * 2, .5); me.w -= s * bang * .12; pop('Hit the barrier', '#ff9a8f'); } me.vx = bang > 3.2 ? -s * bang * .22 : Math.min(0, me.vx * s) * s; if (me.v > 8) { rub = 1; if (Math.random() < dt * 60) fx.push({ k: 'spark', x: me.x + s * 1.1, y: .5, z: 1, n: 2, side: -s }); if (hold <= 0) setSpeed(me.v - .5); me.damage = Math.min(1, me.damage + .035 * dt); } }
   if (rub !== scrape && node) node({ scrape: rub }); scrape = rub; if (me.damage >= 1) return crash(me.v, -Math.sign(me.x));
   waves(); runChase(dt); if (state !== 'run') return; traffic.step(dt, me.v, dist, me.x); cars = traffic.cars; moveTraffic(dt);
   dist += me.v * dt; score.top = Math.max(score.top, me.v); score.time += dt;
@@ -296,7 +303,8 @@ const COLOURS = { red: '#d81f18', blue: '#1d4ed8', green: '#0b7a45', orange: '#c
 const myColour = () => { let v; try { v = localStorage.getItem('car-app-livery'); } catch {} return COLOURS[v] || COLOURS.red; };
 let paint = myColour(), flat = false;
 try { Scene3D.init($('road')); } catch (e) { flat = true; $('msg').textContent = '3D graphics could not start in this browser.'; $('go').disabled = true; }
-function draw(dt) { if (!flat) Scene3D.draw({ cabin: { wheel: single() || !Steer.wheel, revs: st.rpm, max: Math.ceil((red + 400) / 1000) * 1000, red, speed: me.v * (kmh_() ? 3.6 : MPH), top: kmh_() ? 320 : 200, unit: kmh_() ? 'km/h' : 'mph', gear: st.gear ? String(st.gear) : 'N', steer: single() ? me.vx * .12 : steer * 1.4 }, bend: route.shape(dist, bend9), guests: chase ? chase.units : [], flash2: lights > 0 && (lights * 3.6 | 0) % 2 === 0 ? 1 : 0, back: chase && chase.kind === 'police' && chase.step !== 'park' && state !== 'crash' ? 4.5 : 0, skid: state === 'run' ? slide_ : state === 'caught' && me.v > 12 ? .5 : 0, look: Goscote.look(wheels), model: wheels === 'coupe' ? undefined : wheels, bang: st && st.bn != null ? { n: st.bn, a: st.ba } : null, view, raise: raise(), time: daytime, x: me.x, vx: me.vx, v: me.v, dist, cars, fx, route: route.legs, yaw: me.yaw, lift: me.lift, tumble: me.tumble, damage: me.damage, trauma, flash, hurt: hurt + (state === 'run' && me.damage > .7 ? .25 : 0), crash: state === 'crash' || state === 'over' ? Math.max(.001, crashT) : 0, crashSide, brake: braking || state === 'caught', gas: st.thr > .3, calm: $('calm').checked, nos: state === 'run' && boosting, paint, skin: garage.skin, roll: 1 - level('susp') * .28 }, dt); }
+let rolling = false; const gearNow = () => { if (state === 'key') rolling = true; else if (st.gear || me.v < 1) rolling = false; return String(st.gear || (rolling && me.v > .3 ? me.v < 13 ? 1 : 2 : 'N')); }; // while the car rolls off after the starter, the engine itself is still in neutral
+function draw(dt) { if (!flat) Scene3D.draw({ cabin: { wheel: single() || !Steer.wheel, revs: st.rpm, max: Math.ceil((red + 400) / 1000) * 1000, red, speed: me.v * (kmh_() ? 3.6 : MPH), top: kmh_() ? 320 : 200, unit: kmh_() ? 'km/h' : 'mph', gear: gearNow(), steer: single() ? me.vx * .12 : steer * 1.4 }, bend: route.shape(dist, bend9), guests: chase ? chase.units : [], flash2: lights > 0 && (lights * 3.6 | 0) % 2 === 0 ? 1 : 0, back: chase && chase.kind === 'police' && chase.step !== 'park' && state !== 'crash' ? 4.5 : 0, skid: state === 'run' ? slide_ : state === 'caught' && me.v > 12 ? .5 : 0, look: Goscote.look(wheels), model: wheels === 'coupe' ? undefined : wheels, bang: st && st.bn != null ? { n: st.bn, a: st.ba } : null, view, raise: raise(), time: daytime, x: me.x, vx: me.vx, v: me.v, dist, cars, fx, route: route.legs, yaw: me.yaw, lift: me.lift, tumble: me.tumble, damage: me.damage, trauma, flash, hurt: hurt + (state === 'run' && me.damage > .7 ? .25 : 0), crash: state === 'crash' || state === 'over' ? Math.max(.001, crashT) : 0, crashSide, brake: braking || state === 'caught', gas: st.thr > .3, calm: $('calm').checked, nos: state === 'run' && boosting, paint, skin: garage.skin, roll: 1 - level('susp') * .28 }, dt); }
 let braking = false;
 
 // ---- screen numbers
@@ -304,7 +312,7 @@ const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 // the picture moves up so that your car sits above the dashboard, not behind it
 const raise = () => state === 'crash' || state === 'over' ? 0 : innerWidth > innerHeight ? .19 : innerHeight < 660 ? .26 : .215;
 function hud(dt = 0) {
-  if (state === 'run' || state === 'key' || state === 'caught') TDash.draw($('dash'), { pad: $('dash').clientHeight - dialsH, kmh: kmh_(), rpm: st.rpm, red, mph: me.v * MPH, gear: st.gear ? String(st.gear) : 'N', risk: score.risk, saved: score.saved, mult: Math.floor(score.mult * 4) / 4, health: Math.round((1 - me.damage) * 100), fresh: score.time < .05 }, dt);
+  if (state === 'run' || state === 'key' || state === 'caught') TDash.draw($('dash'), { pad: $('dash').clientHeight - dialsH, kmh: kmh_(), rpm: st.rpm, red, mph: me.v * MPH, gear: gearNow(), risk: score.risk, saved: score.saved, mult: Math.floor(score.mult * 4) / 4, health: Math.round((1 - me.damage) * 100), fresh: score.time < .05 }, dt);
   Steer.frame(dt, state === 'run' && Steer.wheel ? steer : 0); if (state === 'run') { chaseHud(dt); SOUND('tunnel', flat ? 0 : Scene3D.gloom); const k = Math.round(slide_ * 10) / 10; if (k !== skidSaid) { skidSaid = k; SOUND('on', 'skid', { k }); } }
   const tank = TANK[level('nos')]; $('nitro').disabled = !tank && !(chase && chase.step === 'offer'); $('nitro').style.setProperty('--fill', (tank ? bottle / tank * 100 : 0) + '%');
 }
@@ -366,8 +374,8 @@ document.querySelectorAll('[data-gears]').forEach(b => b.onclick = () => { $('ma
 preview(); addEventListener('resize', preview); addEventListener('storage', preview);
 // the drag race is a page of its own. It opens over this one, and tells us when it is closed
 function reload() { Goscote.reload(); C.reload(); Weather.reload(); Object.assign(garage, store('car-app-game-garage')); const w = store('car-app-drag-car'); if (w) wheels = w; cars_(); shop(); roadCard(); forecast(); showScene(); preview(); if (show3d && state === 'menu') Showroom.run(true); }
-let drag = null; $('todrag').onclick = () => openDrag(); function openDrag(where) { if (drag) return; if (where) store('car-app-drag-mode', where); if (show3d) Showroom.run(false); drag = document.createElement('iframe'); drag.src = 'drag.html'; drag.title = 'Drag race'; drag.allow = 'autoplay'; drag.id = 'drag'; document.body.append(drag); };
-addEventListener('message', e => { if (drag && e.source === drag.contentWindow && e.data === 'close-drag') { drag.remove(); drag = null; reload(); $('todrag').focus({ preventScroll: true }); } });
+let drag = null, parked = null; /* the closed drag race is kept, so that it opens at once the next time. A phone with little memory does not keep it */ $('todrag').onclick = () => openDrag(); function openDrag(where) { if (drag) return; if (where) store('car-app-drag-mode', where); if (show3d) Showroom.run(false); if (parked) { drag = parked; parked = null; drag.style.visibility = ''; drag.inert = false; drag.contentWindow.postMessage({ type: 'shown' }, '*'); drag.focus(); return; } drag = document.createElement('iframe'); drag.src = 'drag.html'; drag.title = 'Drag race'; drag.allow = 'autoplay'; drag.id = 'drag'; document.body.append(drag); };
+addEventListener('message', e => { if (drag && e.source === drag.contentWindow && e.data === 'close-drag') { if (navigator.deviceMemory < 4) drag.remove(); else { parked = drag; parked.contentWindow.postMessage({ type: 'hidden' }, '*'); parked.style.visibility = 'hidden'; parked.inert = true; } drag = null; reload(); $('todrag').focus({ preventScroll: true }); } });
 $('yes').onclick = () => chase?.answer(true); $('no').onclick = () => chase?.answer(false); $('go').onclick = () => start(state === 'menu'); $('resume').onclick = resume; $('pause').onclick = pause;
 $('calm').checked = matchMedia('(prefers-reduced-motion: reduce)').matches; still();
 addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -375,6 +383,7 @@ $('again').onclick = () => start(); $('tomenu').onclick = () => menu(false); $('
 
 let last = performance.now();
 function frame(t) {
+  if (Pace.spare(t - last)) { requestAnimationFrame(frame); return; }
   let dt = Math.min(.1, (t - last) / 1000); last = t; if (drag) { requestAnimationFrame(frame); return; } // nothing to draw behind the drag race
   trauma = Math.max(0, trauma - dt * 1.5); flash = Math.max(0, flash - dt * 3); hurt = Math.max(0, hurt - dt * 1.6);
   if (state === 'crash') { const h = dt * (crashT < .14 ? .5 : 1), n = Math.max(1, Math.ceil(h * 120)); for (let i = 0; i < n && state === 'crash'; i++) crashStep(h / n); }
@@ -382,11 +391,11 @@ function frame(t) {
   if (state === 'key') keyStep(dt);
   if (state === 'run') { pedals(); if (chase && chase.step === 'offer') dt *= .6; const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n && state === 'run'; i++) step(dt / n); if ((popT -= dt) < 0) $('pop').textContent = ''; if ((bannerT -= dt) < 0) $('banner').classList.remove('on'); }
   if (state === 'caught') { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n && state === 'caught'; i++) caughtStep(dt / n); if ((bannerT -= dt) < 0) $('banner').classList.remove('on'); }
-  if (state === 'menu' || state === 'over') me.v = 0; if ($('menu').hidden) draw(state === 'pause' ? 0 : dt); hud(dt); requestAnimationFrame(frame);
+  if (state === 'menu' || state === 'over') me.v = 0; if ($('menu').hidden) draw(state === 'pause' ? 0 : dt); hud(dt); feel(); requestAnimationFrame(frame);
 }
 { const lab = store('engine-lab'); if (lab) Units.use({ ...Units.SETS.uk, ...lab }); }
 $('pick').addEventListener('change', forecast); $('toon').checked = store('car-app-drag-toon') !== false; if (!flat) Scene3D.setLook($('toon').checked); $('toon').onchange = () => { store('car-app-drag-toon', $('toon').checked); Scene3D.setLook($('toon').checked); };
 try { if (!flat) { Showroom.init($('car')); show3d = true; Showroom.calm = $('calm').checked; } } catch (e) { console.warn('showroom', e); } $('calm').addEventListener('change', () => { Showroom.calm = $('calm').checked; }); document.addEventListener('visibilitychange', () => { if (show3d) Showroom.run(!document.hidden && state === 'menu' && !drag); });
-reset(); roadCard(); forecast(); showScene(); preview(); requestAnimationFrame(frame); if (!flat) Scene3D.ready()?.then(() => preview()); if (show3d) { Showroom.run(true); Scene3D.soon(() => state === 'menu' && !drag); }
+reset(); roadCard(); forecast(); showScene(); preview(); requestAnimationFrame(frame); if (!flat) Scene3D.ready()?.then(() => preview()); if (show3d) { Showroom.run(true); Scene3D.soon(() => state === 'menu' && !drag, () => daytime, () => draw(0)); }
 window.run = { reload, get chase() { return chase; }, event: kind => { run.forced = true; endChase(); chaseTurn = kind; chaseNext = 0; }, set stars(v) { stars = v; choices_(); }, get slide() { return slide_; }, get best() { return best; }, get traffic() { return traffic; }, get route() { return route; }, get pull() { return pull; }, skip: d => { dist = d; }, get dist() { return dist; }, get leg() { return leg; }, get garage() { return garage; }, get state() { return state; }, get me() { return me; }, get cars() { return cars; }, get score() { return score; }, get st() { return st; }, crash: v => crash(v || 40, 1), hit: () => { const c = cars.find(c => c.z > 5); c.x = me.x; c.z = 7; } };
 })();
