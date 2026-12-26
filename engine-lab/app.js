@@ -214,7 +214,9 @@ async function audio() {
   if (node) { ctx.resume(); return; } if (loading) return loading;
   return loading = (async () => { const C = window.AudioContext || window.webkitAudioContext; if (!C) throw Error('no audio'); ctx = new C({ latencyHint: 'interactive' }); ctx.resume();
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-    let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('dsp.js'); ok = true; } catch {} }
+    let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('dsp.js'); ok = true; } catch {}
+      // some in-app browsers refuse the plain way. Then the same file is handed over from memory, so the sound still runs beside the picture and not in its way
+      if (!ok) try { const r = await fetch('dsp.js'); if (!r.ok) throw 0; const u = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); try { await ctx.audioWorklet.addModule(u); ok = true; } finally { URL.revokeObjectURL(u); } } catch {} }
     if (ok) { const n = new AudioWorkletNode(ctx, 'engine-lab', { numberOfInputs: 0, outputChannelCount: [2] }); n.port.onmessage = e => { st = e.data; feel(); }; n.connect(Eq.wire(ctx, ctx.destination, m => n.port.postMessage(m))); node = { post: m => n.port.postMessage(m), kind: 'worklet' }; }
     else { const sim = new EngineSim(ctx.sampleRate), n = ctx.createScriptProcessor(2048, 0, 2); n.onaudioprocess = e => { sim.process(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); st = sim.state(); feel(); }; n.connect(Eq.wire(ctx, ctx.destination, m => sim.msg(m))); node = { post: m => sim.msg(m), kind: 'script', n }; }
     window.engineLab = node; send({ set: cfg(), vol: S.vol / 100 }); await Promise.race([unpack(), new Promise(r => setTimeout(r, 900))]);
@@ -226,7 +228,10 @@ const begin = async now => { await audio(); if (!on) { power(true); send({ start
 let failed = 0, tries = 0; const crankSay = () => { tries = on && !st.crank ? 0 : st.tries || 0; if ((st.fails || 0) === failed) return; failed = st.fails || 0; if (!on) return; power(false); setPedal(0, true); toast(['', 'It coughed and stopped. Press Start again', 'Nearly. Press Start again'][Math.min(2, tries)]); };
 $('start').onclick = () => { if (on) { power(false); setPedal(0, true); $('hold').setAttribute('aria-pressed', false); send({ stop: 1 }); } else { if (face().kind === 'a' && !matchMedia('(prefers-reduced-motion:reduce)').matches) hail = .85; begin(); } }; // like a real car, the needles swing round once at switch-on
 for (const x of ['pointerup', 'touchend', 'click']) addEventListener(x, () => { if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume(); }, true);
-addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+// inside the app this page stays loaded behind the others. Once it is left and the engine has come to rest, the sound sleeps. The next touch or Start wakes it
+let away = false, nap = 0; const doze = () => { clearTimeout(nap); nap = setTimeout(() => { if (!away) return; if (on) doze(); else if (ctx) ctx.suspend(); }, 5000); };
+addEventListener('message', e => { if (parent === window || e.source !== parent || e.origin !== location.origin || !e.data) return; if (e.data.type === 'hidden') { away = true; doze(); } if (e.data.type === 'shown') { away = false; clearTimeout(nap); } });
+addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (!away || on) ctx.resume(); });
 
 // ---- pedals
 let pedal = 0, pedalPointer = null;
