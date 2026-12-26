@@ -46,12 +46,20 @@ function race() {
       const gap = now - last; last = now; fresh = gap > 1500; // the first picture of a run
       if (fresh) { if (good > 600 && n && bad[n - 1] < 2) { n--; keep(); } good = 0; count = -12; took = 16; return SHARP[n]; }
       if (++count < 0) return SHARP[n]; // the first pictures are always slow
-      took += (Math.min(gap, 200) - took) * .12; if (took < 19) good++; else good = 0;
+      note(gap); took += (Math.min(gap, 200) - took) * .12; if (took < 19) good++; else good = 0;
       if (count > 24 && took > 23 && n < SHARP.length - 1) { bad[n]++; n = Math.min(SHARP.length - 1, n + (took > 40 ? 2 : 1)); count = -4; took = 16; good = 0; keep(); }
       return SHARP[n];
     } };
 }
 // a 120 Hz screen asks for twice as many pictures as a game needs, and that makes the phone hot and then slow. True = leave this one out
 const spare = gap => gap >= 0 && gap < 10.5;
-G.Pace = { make, merge, race, spare, STEPS, SHARP };
+// real numbers from the phone, for "Report a problem": the last minute or so of racing
+const seen = []; const note = gap => { seen.push(gap); if (seen.length > 3600) seen.shift(); };
+function report() {
+  if (seen.length < 60) return ''; const all = seen.reduce((a, b) => a + b, 0), slow = seen.filter(g => g > 34).length; let n = 0; try { n = JSON.parse(localStorage.getItem(RACE)).n; } catch {}
+  return `${Math.round(seen.length / all * 1000)} pictures a second, ${Math.round(slow / seen.length * 100)}% late, longest ${Math.round(Math.max(...seen))} ms, sharpness ${Math.round((SHARP[n] ?? 1) * 100)}%, sound ${G.StartSound?.kind || 'off'}`;
+}
+// the dials need no more than 30 pictures a second. dt adds up, so that the needles still move at the right speed
+function dials() { let sum = 0; return dt => { sum += dt; if (sum < .03) return 0; const d = sum; sum = 0; return d; }; }
+G.Pace = { make, merge, race, spare, dials, report, STEPS, SHARP };
 })(globalThis);

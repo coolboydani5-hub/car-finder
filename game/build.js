@@ -47,5 +47,11 @@ function recipe(text) {
   const build = o && o.format === 'englab' && clean(o.build); if (!build) return { bad: 'This is not an engine recipe that this game can use.' };
   const name = String(typeof o.name === 'string' ? o.name : '').replace(/[\p{C}\p{Zl}\p{Zp}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30) || 'A friend’s engine'; return { name, build };
 }
-G.Build = { clean, cfg, recipe, resize };
+// what this engine feels like in the hand, from its own firing order (for Buzz.rev). A bang after a long gap in its own exhaust hits harder. The same sum as in engine-lab/vibe.js
+function feel(c) {
+  const all = c.fires.slice().sort((a, b) => a.f - b.f), n = all.length; if (!n) return { f: 2, pat: [1], knock: 0, push: 0 };
+  const gap = n > 1 ? all.map((x, i) => { const mine = all.filter(y => y.ex === x.ex), k = mine.indexOf(x), own = mine.length > 1 ? (x.f - mine[(k + mine.length - 1) % mine.length].f + c.cycle) % c.cycle || c.cycle : c.cycle, near = (x.f - all[(i + n - 1) % n].f + c.cycle) % c.cycle; return own / c.cycle * mine.length + near / c.cycle * n; }) : [1];
+  const hi = Math.max(...gap), lo = Math.min(...gap); return { f: Math.max(.5, n / (c.cycle / 360)), pat: hi - lo < .1 ? [1] : gap.map(g => 1 - Math.min(.75, 1.3 * (hi - lo) / hi) * (hi - g) / (hi - lo)), knock: c.diesel ? 1 : 0, push: 0 };
+}
+G.Build = { feel, clean, cfg, recipe, resize };
 })(globalThis);

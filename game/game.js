@@ -68,7 +68,7 @@ async function audio() {
   if (node) return ctx.resume();
   const C = window.AudioContext || window.webkitAudioContext; ctx = new C({ latencyHint: 'interactive' }); ctx.resume();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  const tuned = out => StartSound.wire(ctx, out, m => node && node(m)); let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('../engine-lab/dsp.js'); await ctx.audioWorklet.addModule('nos.js'); ok = true; } catch {} }
+  const tuned = out => StartSound.wire(ctx, out, m => node && node(m)); const ok = await StartSound.modules(ctx, ['../engine-lab/dsp.js', 'nos.js']);
   if (ok) { const n = new AudioWorkletNode(ctx, 'traffic-run', { numberOfInputs: 0, outputChannelCount: [2] }); n.port.onmessage = e => st = e.data; n.connect(tuned(SOUND('out', ctx) || ctx.destination)); node = m => n.port.postMessage(m); }
   else { const sim = new RunSim(ctx.sampleRate), n = ctx.createScriptProcessor(2048, 0, 2); n.onaudioprocess = e => { sim.process(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); st = sim.state(); }; n.connect(tuned(SOUND('out', ctx) || ctx.destination)); node = m => sim.msg(m); }
   StartSound.push();
@@ -213,10 +213,10 @@ function pass(c, closing) {
   pop(`${word} +${pts}`, base === 100 ? '#ffb52e' : '#fff');
 }
 // ---- vibration: it rises with the revs, and short hits cut in for a knock, a gear change, the nitrous and a crash
-let shook = false, felt = { gear: 0, nos: false }; $('buzz').checked = Buzz.on; $('buzz').onchange = () => { Buzz.set($('buzz').checked); Buzz.play('good'); };
+let shape, shook = false, felt = { gear: 0, nos: false }; $('buzz').checked = Buzz.on; $('buzz').onchange = () => { Buzz.set($('buzz').checked); Buzz.play('good'); };
 function feel() {
   const go = (state === 'run' || state === 'key' && st.rpm > 500) && !document.hidden; if (!go) { if (shook) Buzz.rev(0); shook = false; return; }
-  shook = true; if (state === 'run') { if (st.gear && felt.gear && st.gear !== felt.gear) Buzz.play('shift', .5); if (boosting && !felt.nos) Buzz.play('nitrous'); } felt.gear = st.gear; felt.nos = boosting; Buzz.rev(st.rpm / red, single() || held.gas ? 1 : .3);
+  shook = true; if (state === 'run') { if (st.gear && felt.gear && st.gear !== felt.gear) Buzz.play('shift', .5); if (boosting && !felt.nos) Buzz.play('nitrous'); } felt.gear = st.gear; felt.nos = boosting; Buzz.rev(st.rpm / red, single() || held.gas ? 1 : .3, Object.assign(shape, { push: Math.min(1, .6 * Math.min(1, st.boost || 0) + (boosting ? .6 : 0)) }));
 }
 // ---- collisions. Speed is shared out by weight (momentum), so a lorry hardly moves and a car is thrown aside
 const setSpeed = v => { me.v = Math.max(0, v); hold = .14; if (node) node({ vset: me.v }); };
@@ -339,7 +339,7 @@ function keyStep(dt) {
 async function start(key = false) {
   road3d(); two = $('mode').value === 'two'; paint = paintOf(); air = Weather.at('highway', daytime); gripK = Weather.grip(air); if (!flat) { Scene3D.setRoad(two); Scene3D.setDamp(air.rain ? 0 : air.wet); } if (show3d) Showroom.run(false); bottle = TANK[level('nos')]; boosting = false;
   try { await audio(); } catch { $('msg').textContent = 'Sound could not start, so the car cannot move in this browser.'; return; }
-  const c = cfg(); red = c.red; reset();
+  const c = cfg(); red = c.red; shape = Build.feel(c); reset();
   node({ set: c }); node({ reset: 1 }); node({ nos: 0, grip: level('tyres') * 1.1 - (1 - gripK) * 7, dens: Weather.power(air, c) }); node({ brake: 0, gas: 0 }); node({ slider: 0 }); node({ vol: $('mute').checked ? 0 : .6 }); 
   const lit = key === true && !$('mute').checked && await StartSound.load(ctx, StartSound.clip({ ...BASE, ...choices[$('pick').value][1] }.eng, c), node); keyT = caught_ = 0; slow_ = false; idle_ = c.idle; if (lit) node({ stop: 1 }); node({ start: lit ? 1 : 'now' });
   me.v = 0; st = { rpm: 0, v: 0, gear: 0 }; if (lit) state = 'key'; else { me.v = st.v = 24; roll(); } $('menu').hidden = $('over').hidden = true; document.body.classList.remove('crashed'); node({ scrape: 0, echo: 0, scrub: 0 }); scrubbed = 0; layout(); SOUND('on', 'mute', { on: $('mute').checked });
@@ -396,6 +396,6 @@ function frame(t) {
 { const lab = store('engine-lab'); if (lab) Units.use({ ...Units.SETS.uk, ...lab }); }
 $('pick').addEventListener('change', forecast); $('toon').checked = store('car-app-drag-toon') !== false; if (!flat) Scene3D.setLook($('toon').checked); $('toon').onchange = () => { store('car-app-drag-toon', $('toon').checked); Scene3D.setLook($('toon').checked); };
 try { if (!flat) { Showroom.init($('car')); show3d = true; Showroom.calm = $('calm').checked; } } catch (e) { console.warn('showroom', e); } $('calm').addEventListener('change', () => { Showroom.calm = $('calm').checked; }); document.addEventListener('visibilitychange', () => { if (show3d) Showroom.run(!document.hidden && state === 'menu' && !drag); });
-reset(); roadCard(); forecast(); showScene(); preview(); requestAnimationFrame(frame); if (!flat) Scene3D.ready()?.then(() => preview()); if (show3d) { Showroom.run(true); Scene3D.soon(() => state === 'menu' && !drag, () => daytime, () => draw(0)); }
+reset(); roadCard(); forecast(); showScene(); preview(); requestAnimationFrame(frame); if (!flat) Scene3D.ready()?.then(() => preview()); if (show3d) { Showroom.run(true); Scene3D.soon(() => state === 'menu' && !drag, () => daytime, () => draw(0), [...Array(2).fill({ police: true, model: 'brick', color: '#f3f5f8' }), ...Chase.WHO.map(({ model, color, skin }) => ({ model, color, skin }))]); }
 window.run = { reload, get chase() { return chase; }, event: kind => { run.forced = true; endChase(); chaseTurn = kind; chaseNext = 0; }, set stars(v) { stars = v; choices_(); }, get slide() { return slide_; }, get best() { return best; }, get traffic() { return traffic; }, get route() { return route; }, get pull() { return pull; }, skip: d => { dist = d; }, get dist() { return dist; }, get leg() { return leg; }, get garage() { return garage; }, get state() { return state; }, get me() { return me; }, get cars() { return cars; }, get score() { return score; }, get st() { return st; }, crash: v => crash(v || 40, 1), hit: () => { const c = cars.find(c => c.z > 5); c.x = me.x; c.z = 7; } };
 })();

@@ -466,17 +466,25 @@ function init(canvas) {
 function rouse() { if (!renderer && home) build(home); }
 // builds the road when the menu is showing and nobody has touched the screen for a moment. ok() says if the menu is showing
 // light() = the time of day, first() = draws one picture behind the menu, so that Start has nothing left to prepare
-function soon(ok, light, first) {
-  const quiet = f => { if (!f || !ok()) return end(); if (performance.now() - touched < 700) { setTimeout(() => quiet(f), 300); return; } end(); try { f(); } catch (e) { console.warn('first picture', e); } };
+function soon(ok, light, first, cars = []) {
+  const quiet = f => { if (!f || !ok()) return end(); if (performance.now() - touched < 700) { setTimeout(() => quiet(f), 300); return; } try { f(); } catch (e) { console.warn('first picture', e); } const next = cars.shift(); if (next) setTimeout(() => quiet(() => { park(guestKey(next), guestCar(next)); if (!cars.length) fetchAll(); }), 250); else end(); };
+  const all = f => () => { f(); if (!cars.length) fetchAll(); };
   let touched = performance.now(); const note = () => { touched = performance.now(); }, kinds = ['pointerdown', 'pointermove', 'keydown', 'scroll']; for (const k of kinds) addEventListener(k, note, { capture: true, passive: true });
   const end = () => { for (const k of kinds) removeEventListener(k, note, { capture: true }); };
-  const look = () => { if (renderer) return end(); if (!document.hidden && ok() && performance.now() - touched > 1500) { try { rouse(); getReady(light ? light() : 'day').then(() => quiet(first)); } catch (e) { end(); console.warn('road', e); } return; } setTimeout(() => requestAnimationFrame(look), 400); }; look();
+  const look = () => { if (renderer) return end(); if (!document.hidden && ok() && performance.now() - touched > 1500) { try { rouse(); getReady(light ? light() : 'day').then(() => quiet(first && all(first))); } catch (e) { end(); console.warn('road', e); } return; } setTimeout(() => requestAnimationFrame(look), 400); }; look();
 }
 // the graphics programs of the road, made in the background. Without this the first Start stands still while the phone makes them
 function getReady(light) {
   pacer = Pace.race(); quality = pacer.quality; time = ''; setTime(light); resize(innerWidth, innerHeight);
   const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = renderer.compileAsync(scene, cam).catch(() => {}); // the road is drawn into rt, and that needs other programs than the screen
   for (const [m, to] of [[brightM, half], [blurM, half], [finalM, null]]) { post.material = m; renderer.setRenderTarget(to); renderer.compile(post.scene, flatCam); } renderer.setRenderTarget(was); return done;
+}
+// Draws every place and every parked car once, far too small to see. The phone then has all shapes and pictures in its graphics memory, and does not stop to fetch them in the middle of a race
+function fetchAll() {
+  const back = [], show = o => o.traverse(m => { back.push([m, m.visible, m.frustumCulled]); m.visible = true; m.frustumCulled = false; });
+  for (const p of props) show(p.o); for (const l of garage.values()) l.forEach(show); for (const o of [gates.fly, gates.door]) show(o);
+  const kinds = garage.size ? [...KINDS, 'lorry'].map(k => traffic(k, '#8d939c')) : []; for (const g of kinds) { scene.add(g); show(g); } // the everyday traffic too
+  const at = renderer.getRenderTarget(); maskRT.viewport.set(0, 0, 2, 2); renderer.setRenderTarget(maskRT); try { renderer.render(scene, cam); } finally { maskRT.viewport.set(0, 0, maskRT.width, maskRT.height); renderer.setRenderTarget(at); for (const [m, v, f] of back.reverse()) { m.visible = v; m.frustumCulled = f; } for (const g of kinds) scene.remove(g); }
 }
 function build(canvas) {
   renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.setClearColor(0, 1); renderer.localClippingEnabled = true;
@@ -518,7 +526,7 @@ let mirrorRT, mirrorCam, mirrorScene = 0, mirrorTurn = false; const mirrorU = { 
 const noPlates = o => { for (const p of [o.userData.plate, o.userData.plateFront]) if (p) p.visible = false; }; // the plates are yours: rivals and police do not have them
 const mirrored = o => { o.traverse(m => { if (m.isMesh || m.isSprite) m.layers.enable(MIRROR); }); return o; };
 function reflect(s) {
-  const amount = s.strip ? (now.wet > .5 ? 1 : now.lamps > .5 ? .62 : .42) : now.wet > .5 ? .9 : now.lamps > .5 ? .4 : .2; mirrorU.mWet.value = now.wet > .5 ? 1 : 0; if (quality < .6 || road.rough) { mirrorU.mAmt.value = 0; return; } mirrorU.mAmt.value = amount; if (quality < 1 && mirrorU.mTex.value && (mirrorTurn = !mirrorTurn)) return; // a phone draws the mirror in every second picture
+  const amount = s.strip ? (now.wet > .5 ? 1 : now.lamps > .5 ? .62 : .42) : now.wet > .5 ? .9 : now.lamps > .5 ? .4 : .2; mirrorU.mWet.value = now.wet > .5 ? 1 : 0; if (quality < .6 || road.rough || quality < 1 && amount < .3) { /* on a dry road in daylight the mirror hardly shows, so a phone leaves it out */ mirrorU.mAmt.value = 0; return; } mirrorU.mAmt.value = amount; if (quality < 1 && mirrorU.mTex.value && (mirrorTurn = !mirrorTurn)) return; // a phone draws the mirror in every second picture
   if (!mirrorRT) { mirrorRT = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); mirrorCam = new T.PerspectiveCamera(); mirrorCam.matrixAutoUpdate = false; mirrorCam.layers.set(MIRROR); for (const l of scene.children) if (l.isLight) l.layers.enable(MIRROR); }
   const w = Math.max(64, W * .5 | 0), h = Math.max(64, H * .5 | 0); if (mirrorRT.width !== w || mirrorRT.height !== h) mirrorRT.setSize(w, h);
   // the same camera, turned upside down about the road (y = 0). A second flip of its own x keeps the triangles facing the right way
@@ -533,18 +541,22 @@ let tyres = null, surge = 0; const close = new T.Vector3(), aim = new T.Vector3(
 // for each place: metres between lamps, their height, how far to the side, how long they are, and if they are always on
 const LAMPS = { track: [45, 12, 7.2, 1], open: [40, 9.2, 6.2, 1], city: [40, 9.2, 6.2, 1], street: [30, 6.7, 7.4, 1], hood: [30, 6.7, 7.4, 1], tunnel: [12, 6.1, 3.6, 7, 1, '#ffc58a'], docks: [52, 14, 9.3, 1.6], works: [48, 7.7, 7.5, 1], bridge: [48, 7.8, 8.6, 1] };
 // a police car, a rival, indicators and brake lamps
-const guests = new Map(), blinks = []; let blinkMap;
+const guests = new Map(), garage = new Map(), blinks = []; // garage: rival and police cars that are built already
+const guestKey = q => [q.model, q.color, q.skin, q.police, JSON.stringify(q.look || 0), TOON].join();
+function guestCar(q) { const g = car(q.color, q.skin || 'none', q.model, { ...q.look, far: false }); if (q.police && g.userData.size) lightBar(g); noPlates(g); mirrored(g); g.visible = false; scene.add(g); return g; }
+const park = (k, g) => { g.visible = false; if (!garage.has(k)) garage.set(k, []); garage.get(k).push(g); };
+ let blinkMap;
 function lightBar(g) {
   const U = g.userData, [w, h] = U.size, put = (geo, m, x, y, z, a, b, c) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(a, b, c); o.layers.enable(1); U.body.add(o); return o; }, dark = std('#14161a'); put(cube, dark, 0, h + .035, .12, 1.06, .07, .3); U.lampsUp = [];
   for (const [s, hex] of [[-1, '#1e6bff'], [1, '#ff2a1c']]) { const m = new T.MeshBasicMaterial({ color: hex }), halo_ = new T.Sprite(new T.SpriteMaterial({ map: haloTex ||= halo(), color: hex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })), pool = new T.Mesh(quadG, new T.MeshBasicMaterial({ map: haloTex, color: hex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); put(cube, m, s * .29, h + .12, .12, .44, .12, .24); halo_.position.set(s * .3, h + .2, .12); U.body.add(halo_); pool.rotation.x = -Math.PI / 2; pool.position.set(s * 2, .05, 0); pool.scale.set(9, 13, 1); pool.renderOrder = 3; g.add(pool); U.lampsUp.push({ m, hex: new T.Color(hex), halo: halo_, pool }); }
 }
 function visitors(s, dt) {
-  const live = new Set(); for (const q of s.guests || []) { live.add(q); let g = guests.get(q); if (!g) { g = car(q.color, q.skin || 'none', q.model, { ...q.look, far: false }); if (q.police && g.userData.size) lightBar(g); noPlates(g); mirrored(g); scene.add(g); guests.set(q, g); }
+  const live = new Set(); for (const q of s.guests || []) { live.add(q); let g = guests.get(q); if (!g) { g = garage.get(guestKey(q))?.pop() || guestCar(q); g.userData.key = guestKey(q); guests.set(q, g); }
     const U = g.userData; g.visible = q.z > -40 && q.z < now.far; g.position.set(q.x, 0, -q.z); g.rotation.y = q.yaw || 0; pose(U, 0, 0, shakeT); turn(U, q.v || 0, 0, dt); U.tail.color.set(q.flash ? '#ffe9b0' : GLOW.tail[0]).multiplyScalar(q.flash ? 9 : q.brake ? 7 : 2.2);
     // the lamps change side twice a second: quick enough to read as police, slow enough to be safe to look at
     if (U.lampsUp) U.lampsUp.forEach((l, i) => { const w = s.calm ? .55 : Math.max(0, Math.sin(shakeT * 12.6 + i * Math.PI)) ** .5, k = (q.beacon || 0) * w; l.m.color.copy(l.hex).multiplyScalar(.25 + 5 * k); l.halo.scale.setScalar(.6 + 3.4 * k); l.halo.material.opacity = k * .9; l.pool.material.opacity = k * (now.lamps > .5 ? .75 : .35); l.pool.visible = k > .02; });
     if (dt && q.smoke) for (const w of [-.75, .75]) if (R() < q.smoke) tyreSmoke(q.x + w, -q.z + 1.35, q.v, 6, .9); }
-  for (const [q, g] of guests) if (!live.has(q)) { scene.remove(g); guests.delete(q); }
+  for (const [q, g] of guests) if (!live.has(q)) { park(g.userData.key, g); guests.delete(q); }
   let n = 0; for (const c of s.cars) { if (n > 7 || !c.sig || c.z > 170 || c.z < -3) continue; let b = blinks[n]; if (!b) { b = new T.Sprite(new T.SpriteMaterial({ map: haloTex ||= halo(), color: '#ff9a10', blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); b.material.color.multiplyScalar(2.6); scene.add(b); blinks[n] = b; } b.position.set(c.x + c.sig * (c.w / 2 - .1), .78, -c.z + c.len / 2 + .12); b.scale.setScalar(.9 + Math.min(1.1, c.z * .012)); b.visible = (shakeT * 5 | 0) % 2 === 0; n++; } for (; n < blinks.length; n++) blinks[n].visible = false;
 }
 // tyre marks: a dark line from each sliding wheel. It stays on the road and goes past with it
