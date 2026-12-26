@@ -122,7 +122,8 @@ function pose(U, lift = 0, shake = 0, t = 0) {
   const c = Math.cos(lift), n = Math.sin(lift), [, y, z] = axle(U); U.rise.rotation.x = lift; U.rise.position.set(0, y - y * c + z * n, z - y * n - z * c);
   U.body.position.set(Math.sin(t * 83) * .007 * shake, Math.sin(t * 97 + 1) * .011 * shake, 0); U.body.rotation.z += Math.sin(t * 71) * .014 * shake; U.blob.scale.y = (U.size || HERO.size)[2] * 1.16 * (1 - lift * .9); U.blob.position.z = lift * 1.6;
 }
-const turn = (U, v, slide, dt) => { for (const w of U.spin) w.rotation.x -= (v + (w.front ? 0 : slide * 14)) * dt / (w.radius || U.radius || .34); if (U.prop) U.prop.rotation.z += (18 + v * 1.4 + slide * 30) * dt; };
+// .2: a bigger step between two pictures makes a wheel look stopped, or seem to turn backwards
+const turn = (U, v, slide, dt) => { for (const w of U.spin) w.rotation.x -= Math.min(.2, (v + (w.front ? 0 : slide * 14)) * dt / (w.radius || U.radius || .34)); if (U.prop) U.prop.rotation.z += (18 + v * 1.4 + slide * 30) * dt; };
 
 // ---- sky, painted once for each kind of weather, then used for the light and the reflections too
 let skyRT, skyScene, skyMat, flatCam, pmrem, envRT;
@@ -554,7 +555,7 @@ function draw(s, dt) {
   const key = s.paint + s.skin + (s.model || '') + JSON.stringify(s.look || 0) + TOON; if (playerKey !== key) { if (player) scene.remove(player); player = car(s.paint, s.skin, s.model, s.look); if (!player.userData.plate) player.userData.plate = new T.Object3D(); mirrored(player); scene.add(player); playerKey = key; }
   const P = player.userData, longer = P.size ? Math.max(0, P.size[2] / 2 - 2.35) : 0, big = P.machine ? Math.max(0, P.size[2] - 4.6) : 0; { const t = s.tumble || 0, y = s.yaw || 0, h = .62; player.position.set(s.x + Math.sin(t) * h * Math.cos(y), (s.lift || 0) + h * (1 - Math.cos(t)), -Math.sin(t) * h * Math.sin(y) + (s.strip ? longer : 0)); } // it rolls about its middle, not about the road
    player.rotation.set(0, -s.vx * .026 + (s.yaw || 0), s.tumble || 0); P.body.rotation.z = calm ? 0 : -s.vx * .011 * s.roll; P.body.rotation.x = s.pitch ?? (s.brake ? -.014 : s.gas ? .008 : 0) * s.roll; pose(P, s.rear, (s.shake || 0) * (calm ? .3 : 1), shakeT); player.visible = !inside; P.paint.userData.dent.value = clamp(s.damage || 0, 0, 1); P.blob.visible = !s.lift; P.plate.visible = !(s.damage > .8); P.tail.color.set(GLOW.tail[0]).multiplyScalar(s.brake ? 7 : 2.2);
-  turn(P, s.v, s.slide || 0, dt); spinU.value = (spinU.value - 26 * dt / .31) % 6.283185; for (const h of P.steer) h.rotation.y = -s.vx * .03;
+  turn(P, s.v, s.slide || 0, dt); spinU.value = (spinU.value - Math.min(.2, 26 * dt / .31)) % 6.283185; for (const h of P.steer) h.rotation.y = -s.vx * .03;
   for (const c of s.cars) { let m = seen.get(c); if (!m) { m = traffic(c.type, c.col); scene.add(m); seen.set(c, m); } m.position.set(c.x, c.lift || 0, -c.z); m.rotation.y = (c.on ? Math.PI : 0) + (c.yaw || 0); m.visible = c.z < now.far; if (m.userData.near) m.children[0].geometry = c.z > 45 && m.userData.near.userData.far || m.userData.near;  if (now.wet > .5 && c.z < 60 && c.z > -4 && !c.on && dt && R() < .4) burst('spray', c.x, .2, -c.z + c.len / 2, 1); }
   if (seen.size > s.cars.length) { const live = new Set(s.cars); for (const [c, m] of seen) if (!live.has(c)) { scene.remove(m); seen.delete(c); } }
   if (now.wet > .5 && dt && s.v > 15) burst('spray', s.x, .2, 2.3, 1);
