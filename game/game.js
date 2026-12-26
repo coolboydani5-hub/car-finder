@@ -68,9 +68,9 @@ async function audio() {
   if (node) return ctx.resume();
   const C = window.AudioContext || window.webkitAudioContext; ctx = new C({ latencyHint: 'interactive' }); ctx.resume();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('../engine-lab/dsp.js'); await ctx.audioWorklet.addModule('nos.js'); ok = true; } catch {} }
-  if (ok) { const n = new AudioWorkletNode(ctx, 'traffic-run', { numberOfInputs: 0, outputChannelCount: [2] }); n.port.onmessage = e => st = e.data; n.connect(SOUND('out', ctx) || ctx.destination); node = m => n.port.postMessage(m); }
-  else { const sim = new RunSim(ctx.sampleRate), n = ctx.createScriptProcessor(2048, 0, 2); n.onaudioprocess = e => { sim.process(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); st = sim.state(); }; n.connect(SOUND('out', ctx) || ctx.destination); node = m => sim.msg(m); }
+  const tuned = out => window.Eq ? Eq.wire(ctx, out) : out; let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('../engine-lab/dsp.js'); await ctx.audioWorklet.addModule('nos.js'); ok = true; } catch {} }
+  if (ok) { const n = new AudioWorkletNode(ctx, 'traffic-run', { numberOfInputs: 0, outputChannelCount: [2] }); n.port.onmessage = e => st = e.data; n.connect(tuned(SOUND('out', ctx) || ctx.destination)); node = m => n.port.postMessage(m); }
+  else { const sim = new RunSim(ctx.sampleRate), n = ctx.createScriptProcessor(2048, 0, 2); n.onaudioprocess = e => { sim.process(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); st = sim.state(); }; n.connect(tuned(SOUND('out', ctx) || ctx.destination)); node = m => sim.msg(m); }
 }
 
 // ---- controls

@@ -1,7 +1,7 @@
 // Sliders that are hard to knock by accident. A finger that scrolls the page never moves one: only a sideways slide does.
 // A slide starts from where the setting is now, and each step is about 5 percent. The minus and plus buttons move one step.
 {
-const STEP = { bar2: 2, limRate: 2, flut: 1, limDrop: 50 }, step = x => STEP[x.id] || 5;
+const STEP = { bar2: 2, limRate: 2, flut: 1, limDrop: 50 }, step = x => +x.dataset.step || STEP[x.id] || 5;
 const put = (x, v) => { v = Math.max(+x.min, Math.min(+x.max, v)); if (v === +x.value) return; x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); };
 const nudge = (x, d) => { const s = step(x), v = +x.value; put(x, d > 0 ? (Math.floor(v / s + 1e-6) + 1) * s : (Math.ceil(v / s - 1e-6) - 1) * s); };
 document.querySelectorAll('input[type=range]').forEach(x => {

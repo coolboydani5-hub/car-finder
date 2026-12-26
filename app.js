@@ -342,7 +342,10 @@ const rest = f => { try {
 } catch { /* a page we may not touch keeps drawing */ } };
 const hideFrame = (page, f) => {
   if (f.classList.contains('off')) return;
-  try { if (page === 'engines') f.contentDocument.querySelector('#start.on')?.click(); } catch { /* same */ } // the engine must not run on out of sight
+  if (page === 'engines') try { // no sound may run on out of sight. Closing the Sound tuner stops its engine and test tone
+    const d = f.contentDocument, tuner = d.getElementById('eqPlay')?.closest('details'), off = () => d.querySelector('#start.on')?.click();
+    if (tuner?.open) { tuner.open = false; setTimeout(() => { if (f.classList.contains('off')) off(); }, 150); } else off();
+  } catch { /* same */ }
   f.contentWindow.postMessage({ type: 'hidden' }, '*'); f.classList.add('off'); f.inert = true; rest(f);
 };
 const showFrame = page => {

@@ -38,6 +38,7 @@
 <symbol id="i-sDash" viewBox="0 0 24 24"><circle cx="7.300" cy="12" r="5"/><circle cx="16.700" cy="12" r="5"/><path d="M7.300 12l2-2.600M16.700 12l-2-2.600"/></symbol>
 <symbol id="i-sPic" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
 <symbol id="i-sUnits" viewBox="0 0 24 24"><path d="M3 15.5 15.500 3 21 8.500 8.500 21z"/><path d="M6.300 12.200l2 2M9 9.500l3 3M11.700 6.800l2 2"/></symbol>
+<symbol id="i-sEq" viewBox="0 0 24 24"><path d="M6 3.500v5M6 13v7.500M12 3.500v9M12 17v3.500M18 3.500v3M18 11v9.500"/><circle cx="6" cy="10.800" r="2.200"/><circle cx="12" cy="14.800" r="2.200"/><circle cx="18" cy="8.800" r="2.200"/></symbol>
 <symbol id="i-sBuzz" viewBox="0 0 24 24"><rect x="7.500" y="3.500" width="9" height="17" rx="2"/><path d="M4 8.500v7M20 8.500v7M1.500 10.500v3M22.500 10.500v3"/></symbol>
 <symbol id="i-sBack" viewBox="0 0 24 24"><path d="M4 5v5h5"/><path d="M4.600 10A8.300 8.300 0 1 1 4 14.500"/></symbol>
   <linearGradient id="blade" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#8c9198"/><stop offset=".22" stop-color="#eef0f3"/><stop offset=".5" stop-color="#b3b8bf"/><stop offset=".78" stop-color="#dcdfe3"/><stop offset="1" stop-color="#80858d"/></linearGradient>
@@ -286,6 +287,22 @@
       <button class="wide" data-back="levels">Restore sound levels</button>
       <button class="wide ghost" data-undo="levels" hidden>Undo</button>
   </details>
+  <details class="panel" id="sEq"><summary><svg class="sym" aria-hidden="true"><use href="#i-sEq"/></svg><span>Sound tuner</span><b id="v-sEq"></b></summary>
+      <p class="hint">Turn down the parts of the sound that annoy you.</p>
+      <canvas id="eqPic" role="img" aria-label="Picture of the sound from low to high pitch. The red area is where most people find sounds unpleasant."></canvas>
+      <p class="hint" id="eqKey">Blue is the sound now. The thick line is your setting. Most people dislike sounds in the red area.</p>
+      <button class="wide" id="eqPlay">Play the engine</button>
+      <div class="chips" id="eqSets" role="group" aria-label="Ready-made settings"></div>
+      <div id="eqBands"></div>
+      <div class="f"><label>Exhaust ring: <output data-out="ring"></output><input type="range" data-vol="ring" min="0" max="100" step="5"></label><span class="hint">Echo inside the exhaust pipe. Lower means less ringing.</span></div>
+      <h3>Find one bad pitch</h3>
+      <ol class="hint" id="eqHow"><li>Press "Make this pitch loud".</li><li>Slide until the bad sound is loudest.</li><li>Take it out.</li></ol>
+      <button class="wide" id="eqSeek" aria-pressed="false"></button>
+      <div class="f"><label>Pitch: <output id="eqHzo"></output><input type="range" id="eqHz" data-step="1" min="0" max="100" step="1" aria-label="Pitch"></label></div>
+      <button class="wide" id="eqCut"></button>
+      <div class="f" id="eqCutsF" hidden><span>Taken out</span><div class="feels" id="eqCuts"></div></div>
+      <button class="wide ghost" id="eqReset">Restore the sound tuner</button>
+  </details>
   <details class="panel" id="sBuzz"><summary><svg class="sym" aria-hidden="true"><use href="#i-sBuzz"/></svg><span>Vibration</span><b id="v-sBuzz"></b></summary>
       <p class="hint" id="buzzNo" hidden>This phone or browser cannot vibrate from here. An iPhone never lets a web page do it. Android phones can.</p>
       <div id="buzzYes">
@@ -329,7 +346,7 @@
   <details><summary>Show the numbers as a table</summary><table><thead><tr><th>rpm</th><th id="th-hp"></th><th id="th-nm"></th><th id="th-bar"></th></tr></thead><tbody id="tbl"></tbody></table></details>
 </section>
 
-<script src="three.min.js"></script><script src="units.js"></script><script src="engines.js"></script><script src="dsp.js"></script><script src="stages.js"></script><script src="econ.js"></script><script src="plumb.js"></script><script src="view.js"></script><script src="gauge.js"></script><script src="dials.js"></script><script src="dash.js"></script><script src="dash2.js"></script><script src="famous.js"></script><script src="famous-more.js"></script><script src="famous-race.js"></script><script src="app.js"></script><script src="extras.js"></script><script src="look.js"></script><script src="simple.js"></script><script src="holds.js"></script><script src="recipe.js"></script><script src="steps.js"></script><script src="sliders.js"></script><script src="buzz.js"></script><script src="vibe.js"></script>
+<script src="three.min.js"></script><script src="units.js"></script><script src="engines.js"></script><script src="dsp.js"></script><script src="stages.js"></script><script src="econ.js"></script><script src="plumb.js"></script><script src="view.js"></script><script src="gauge.js"></script><script src="dials.js"></script><script src="dash.js"></script><script src="dash2.js"></script><script src="famous.js"></script><script src="famous-more.js"></script><script src="famous-race.js"></script><script src="eq.js"></script><script src="app.js"></script><script src="eq-panel.js"></script><script src="extras.js"></script><script src="look.js"></script><script src="simple.js"></script><script src="holds.js"></script><script src="recipe.js"></script><script src="steps.js"></script><script src="sliders.js"></script><script src="buzz.js"></script><script src="vibe.js"></script>
 <script src="rider-lines.js"></script>
 <script src="rider.js"></script>
 </body>

@@ -381,7 +381,7 @@ class EngineSim {
     this.K = (c.red - c.idle) / c.revT * 1.25; this.regear = c.regear ? c.red / 6800 : 1;
     // torque: petrol about 11.5 bar mean pressure without boost, diesel 9. A two-stroke or Wankel fires more often per turn
     this.nm = baseNm(c);
-    this.real = c.real !== false; this.vvt = vvtOf(c); const vol = v => v == null ? 1 : v; this.vIn = vol(c.volIn); this.vFl = vol(c.volFlut); this.vSt = vol(c.volStage); this.vGear = vol(c.volGear); this.vBox = vol(c.volBox); this.vCrank = vol(c.volStart); this.kin = this.real ? family(this.box) : ''; this.cog = !!(this.box && !this.box.cvt && (this.box.whine || c.straight));
+    this.real = c.real !== false; this.echo = .78 * (c.ring == null ? .35 : c.ring); /* echo in the exhaust pipe. Strong echo makes fixed pitches near 171 and 280 Hz ring on every engine */ this.vvt = vvtOf(c); const vol = v => v == null ? 1 : v; this.vIn = vol(c.volIn); this.vFl = vol(c.volFlut); this.vSt = vol(c.volStage); this.vGear = vol(c.volGear); this.vBox = vol(c.volBox); this.vCrank = vol(c.volStart); this.kin = this.real ? family(this.box) : ''; this.cog = !!(this.box && !this.box.cvt && (this.box.whine || c.straight));
     this.fly = FLY[c.fly] || FLY.stock; if (this.dz) this.fly = { ...this.fly, up: this.fly.up * (c.own ? 1 : this.dz.up), drag: this.fly.drag * this.dz.fall }; if (c.lump > 1) this.fly = { ...this.fly, lump: Math.max(this.fly.lump, Math.min(8, this.fly.lump * c.lump)) }; this.mnt = MOUNT[c.mount] || MOUNT.medium; this.shell.f(240, this.fs); this.rat.set(830, 7, this.fs);
     if (!was || was.temp !== c.temp) { this.temp = c.temp === 'cold' || c.temp === 'freeze' ? 0 : 1; this.tries = this.need = this.rough = 0; }
     // intake runner resonance: small engines ring higher than big ones
@@ -595,7 +595,7 @@ class EngineSim {
       const o = [b0, b1];
       for (let k = 0; k < 2; k++) { const P = this.pipe[k]; let y = o[k] - P.hp.p(o[k]);
         // a strong pressure wave travels faster than a weak one, which sharpens its front
-        y = y - s[2] * (this.dz ? .1 : real ? .78 : 1) * P.lp.p(real ? P.d.getF(clamp(this.Df[k] - this.last[k] * 5 * this.load, 2, 4090)) : P.d.get(this.D[k])); this.last[k] = clamp(y, -1.5, 1.5); P.d.put(y); const z = y - (real ? .09 : .32) * P.s.get(this.S[k]); P.s.put(z * .9); o[k] = z; }
+        y = y - s[2] * (this.dz ? .1 : real ? this.echo : 1) * P.lp.p(real ? P.d.getF(clamp(this.Df[k] - this.last[k] * 5 * this.load, 2, 4090)) : P.d.get(this.D[k])); this.last[k] = clamp(y, -1.5, 1.5); P.d.put(y); const z = y - (real ? .09 : .32) * P.s.get(this.S[k]); P.s.put(z * .9); o[k] = z; }
       let a = o[0], b = o[1];
       if (c.pipe === 'x') { const m = (a + b) * .62; a = m + (a - b) * .1; b = m - (a - b) * .1; a -= .55 * this.cross[0].p(a); b -= .55 * this.cross[1].p(b); }
       else if (c.pipe === 'h') { const la = this.cross[0].p(a), lb = this.cross[1].p(b); a = a * .72 + lb * .75; b = b * .72 + la * .75; }
