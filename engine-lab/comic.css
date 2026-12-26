@@ -48,14 +48,14 @@
  /* shift lights and battery */
  & #lights{background:var(--metal);box-shadow:none;border-bottom:var(--bw) solid var(--inkc)}& #lights::before{background:var(--hole);box-shadow:0 0 0 2px var(--inkc)}
  & #lights i{background:color-mix(in srgb,var(--c) 28%,#14161c);box-shadow:0 0 0 1.5px #000}& #lights i:is(.on,.flash){background:radial-gradient(circle at 36% 30%,#fff 0 17%,transparent 19%),var(--c);box-shadow:0 0 0 1.5px #000,0 0 0 3px #fff8}
- & #batt,& #tempbar{background:var(--hole);border-bottom:2px solid var(--inkc)}& #batt .cells{box-shadow:0 0 0 2px #fff;background:#0b0c12}& #batt i::before{background:var(--cell)}& #batt .cells::after{background:#fff}
+ & #batt,& #tempbar{background:var(--hole);border-bottom:2px solid var(--inkc)}& #batt .cells{box-shadow:0 0 0 1px #c3c7ce;background:#0b0c12}& #batt i::before{background:var(--cell)}& #batt .cells::after{background:#c3c7ce}
  /* pedals */
  & .plate{background:linear-gradient(105deg,var(--lt) 0 46%,#fff 46% 54%,var(--mid) 54%);box-shadow:none;border:var(--bw) solid var(--inkc)}
  & #pedal .plate::before,& #brake .plate::before{background:repeating-linear-gradient(#0b0c12 0 9px,transparent 9px 21px);inset:14px 11px 20px}& #brake .plate::before{background:repeating-linear-gradient(#0b0c12 0 8px,transparent 8px 16px);inset:12px 11px 16px}
  & #pedal .plate::after,& #brake .plate::after{background:var(--dk);border-top:2px solid var(--inkc);height:10px;box-shadow:none}
  & .floor{background:#0b0c1240}& .track{border:2px solid var(--inkc);width:11px;background:#fff;box-shadow:none}& #fill{background:var(--colour);border-radius:0}& #bfill{background:#d81a26;border-radius:0}
  & .mount{filter:none}& .mount stop{stop-color:#8794a9}& #htop stop{stop-color:var(--lt)}& #hin stop{stop-color:var(--hole)}& .mount path{stroke-width:1.6}
- & .tube{background:var(--lt);box-shadow:0 0 0 1.6px var(--inkc)}& .coil{background:repeating-linear-gradient(100deg,#0b0c12 0 1.2px,#dfe5ee 1.2px 3px);box-shadow:none}& .nut{background:#8794a9;box-shadow:0 0 0 1.4px var(--inkc);filter:none}
+ & .tube{background:linear-gradient(transparent calc(66% - var(--b,0)*56%),#0b0c12 0 calc(74% - var(--b,0)*56%),#f6c944 0 calc(94% - var(--b,0)*56%),#0b0c12 0 calc(102% - var(--b,0)*56%),transparent 0),var(--lt);box-shadow:0 0 0 1.6px var(--inkc)}& .coil{background:repeating-linear-gradient(calc(98deg + var(--b,0)*38deg),#0b0c12 0 1.2px,#dfe5ee 1.2px 3px);box-shadow:none}& .nut{background:#8794a9;box-shadow:0 0 0 1.4px var(--inkc);filter:none}
  & #steelarm stop{stop-color:var(--mid)}& .arm path{stroke-width:2.2}& .swing::after{display:none}
  /* gear levers */
  & .gate,& .deck,& #shifter .lv{background:var(--metal)!important;border:var(--bw) solid var(--inkc);box-shadow:var(--drop)!important}& .slots path{filter:none}& .slots .lip,& .slots .top{stroke:var(--inkc);stroke-opacity:1;stroke-width:33;transform:none}& .slots .hole,& .slots .wall{stroke:var(--hole);transform:none}

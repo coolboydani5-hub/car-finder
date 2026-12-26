@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Engine lab</title>
+<title>Engine lab | start sounds by elevenlabs.io</title>
 <meta name="claude:search" content="An engine sound toy for a phone. Pick from 54 engine layouts, build turbo or supercharger setups, choose petrol or diesel, then press a pedal and change gear with paddles, an H gate, levers or an automatic selector. It has 22 dashboard styles, a moving 3D engine and power, torque and boost graphs. All sound is generated live, like an engine simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d4ed8">
@@ -233,7 +233,7 @@
       <div class="f"><label for="fly">Flywheel</label><select id="fly"><option value="heavy">Heavy</option><option value="stock">Standard</option><option value="light">Lightweight</option><option value="race">Race</option></select><span class="hint" id="flyhint"></span></div>
       <div class="f" id="fMount"><label for="mount">Engine mounts</label><select id="mount"><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="solid">Solid</option></select><span class="hint" id="mounthint"></span></div>
       <div class="f"><span>Engine temperature</span><div class="seg slide three" role="group" aria-label="Engine temperature"><button data-temp="freeze">Very cold</button><button data-temp="cold">Cold</button><button data-temp="warm">Warm</button></div><span class="hint">Cold idles high and rough, then settles in about a minute. Very cold is -20°C: it stutters and stops, so press Start 3 or 4 times.</span></div>
-      <button class="wide" id="hearStart" hidden>Hear it start</button>
+      <button class="wide" id="hearStart">Hear it start</button>
   </details>
   </div>
   <h2 class="group adv">Sound</h2>
@@ -281,7 +281,7 @@
       <div class="f"><label>Whine and whistle: <output data-out="whine"></output><input type="range" data-vol="whine" min="0" max="250" step="5"></label></div>
       <div class="f"><label>Second turbo whoosh: <output data-out="volStage"></output><input type="range" data-vol="volStage" min="0" max="250" step="5"></label></div>
       <div class="f"><label>Gearbox sounds: <output data-out="volBox"></output><input type="range" data-vol="volBox" min="0" max="250" step="5"></label></div>
-      <div class="f" hidden><label>Starter motor: <output data-out="volStart"></output><input type="range" data-vol="volStart" min="0" max="250" step="5"></label></div>
+      <div class="f"><label>Starter motor: <output data-out="volStart"></output><input type="range" data-vol="volStart" min="0" max="250" step="5"></label><span class="hint">Starter clips made with elevenlabs.io.</span></div>
       <div class="f"><label>Gear whine: <output data-out="volGear"></output><input type="range" data-vol="volGear" min="0" max="250" step="5"></label></div>
       <button class="wide" data-back="levels">Restore sound levels</button>
       <button class="wide ghost" data-undo="levels" hidden>Undo</button>

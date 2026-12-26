@@ -62,7 +62,11 @@ const fitCar = (id, e) => { const c = Famous[id]; if (!carFit[id]) { const o = {
 const ownFit = {}, fitOwn = e => { if (!e.realHp) return e; if (!ownFit[e.id]) { const o = { litres: e.L, red: e.red, cycle: e.cycle, two: !!e.two, kind: e.kind || '', diesel: !!e.diesel, own: !!e.diesel, dz: 'truck', mep: 1, air: e.sc ? 'sc' : e.boost || 'none', sct: e.sc || 'roots', scRatio: e.sc === 'centrifugal' ? e.scRatio : 0, bar: (e.bar || 8) / 10, hand: .5, vvt: 'off', vvtAt: .62, hybrid: 'none', over: 'burble' }, top = k => Math.max(...engineCurve(o, 200).map(p => p[k])); o.mep = e.pub ? e.pub[3] / top('nm') : e.realHp / top('hp'); ownFit[e.id] = { mep: o.mep, shape: e.pub ? engineShape(o, e.pub) : null }; } return { ...e, ...ownFit[e.id] }; };
 const loadCar = id => { const { make, name, hp, L, red, idle, airWords, group, ...c } = Famous[id]; Object.assign(S, natural(c.eng), { voice: 'natural', over: 'burble', bov: c.fuel === 'diesel' ? 'none' : 'blow', surge: 'off', hybrid: 'none', filter: 'open', sil: 'sport', mid: 'none', bar: 8, hand: 50, dz: 'car', regear: true, lim: 'fuel', limDrop: 300, limRate: 14, fly: 'stock', straight: false, ...c, car: id, mode: 'D' }); };
 const hasModes = () => ['paddle', 'auto', 'cvt'].includes(ui());
-const plain = () => ({ fires: E.live.map(c => ({ f: c.fire, ex: c.bank ? 1 : 0 })), cycle: E.cycle, two: !!E.two, kind: E.kind || '', diesel: S.fuel === 'diesel', dz: S.dz, own: !!E.diesel, idle: Math.min(E.idle * (S.fuel === 'diesel' && !E.diesel && S.real !== false ? EngineDiesel[S.dz].idle : 1), baseRed() * .4), red: baseRed(), litres: E.L, revT: E.revT, uneq: S.uneq, air: S.air, sct: S.sct, scRatio: S.sct === 'centrifugal' ? E.scRatio : 0,
+// the starting sound for this engine. The first line that fits is used
+const PLANES = /^(merlin|griffon|h24|x24|w12n|w3|u16|r\d+|gnome|jumo)$/, BIKES = /^(i1|i2|v2|v4|f2|sq4|rg|tt)$/;
+const startAs = () => { const n = E.live.length, id = S.eng; return E.kind === 'wankel' ? 'rotary' : PLANES.test(id) ? 'plane' : S.fuel === 'diesel' ? (E.L > 5.5 ? 'truck' : 'diesel') : (BIKES.test(id) && E.L < 1.9) || E.L < .9 ? 'motorbike'
+  : n >= 12 ? 'v12' : n === 10 ? 'v10' : n >= 8 ? 'v8' : /^f[46]$/.test(id) ? 'boxer' : /^(v6|vr6)$/.test(id) ? 'v6' : /^(i5|i6|vr5)$/.test(id) ? 'straight-six' : 'petrol'; };
+const plain = () => ({ clip: startAs(),  fires: E.live.map(c => ({ f: c.fire, ex: c.bank ? 1 : 0 })), cycle: E.cycle, two: !!E.two, kind: E.kind || '', diesel: S.fuel === 'diesel', dz: S.dz, own: !!E.diesel, idle: Math.min(E.idle * (S.fuel === 'diesel' && !E.diesel && S.real !== false ? EngineDiesel[S.dz].idle : 1), baseRed() * .4), red: baseRed(), litres: E.L, revT: E.revT, uneq: S.uneq, air: S.air, sct: S.sct, scRatio: S.sct === 'centrifugal' ? E.scRatio : 0,
   bar: S.bar / 10, hand: S.hand / 100, clutch: !!S.clutch, scIn: S.scIn / 100, scOut: S.scOut / 100, turns: carOf()?.turns || 0, scTone: carOf()?.scTone || 1, scSoft: carOf()?.scSoft || 1, bov: S.bov, filter: S.filter, surge: S.surge, pipe: S.pipe, sil: S.sil, mid: S.mid, lim: S.lim, limDrop: S.limDrop, limRate: S.limRate, over: S.over, ear: S.ear, box: S.box, regear: S.regear, step2: S.step2, twoAt: S.twoAt / 100, roll: S.roll, als: S.als, flat: S.flat, nos: S.nos, hmode: S.hmode, whine: S.whine / 100, volIn: S.volIn / 100, volFlut: S.volFlut / 100, volStage: S.volStage / 100, volGear: S.volGear / 100, volBox: S.volBox / 100, volStart: S.volStart / 100, straight: S.straight, vvt: S.vvt, vvtAt: S.vvtAt / 100, flutHz: S.flut, voice: S.voice, seed: S.seed, real: S.real, hybrid: S.hybrid, mep: E.mep, shape: E.shape || null, fly: S.fly, mount: S.mount, temp: S.temp,
   auto: easy() || (hasModes() && S.mode !== 'M'), sport: S.mode === 'S', steps: ui() === 'cvt' && S.mode === 'M' });
 const cfg = () => Stages.apply(plain(), S.stage);
@@ -202,6 +206,10 @@ function strip() { const s = $('strip'), w = s.clientWidth || 340, c = E.cycle, 
 // ---- sound
 // the engine model sends the moments a phone can answer with a vibration (vibe.js). The sound still has to travel to the speaker, so vibe.js is told how long that takes
 const feel = () => { if (st.cue && st.cue.length && Lab.feel) Lab.feel(st.cue, ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000); };
+// the starting clips are fetched early and unpacked once. If they do not load, the engine starts at once, without a starter motor
+const CLIPS = ['petrol', 'v8', 'diesel', 'v10', 'motorbike', 'straight-six', 'v6', 'boxer', 'rotary', 'v12', 'truck', 'plane', 'cold-try', 'cold-start'], raw = CLIPS.map(n => fetch(`start/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => null));
+// the clips this engine needs come first, so the first press of Start does not wait for the rest
+const unpack = () => { const need = [startAs(), ...(S.temp === 'freeze' ? ['cold-try', 'cold-start'] : [])], one = async n => { const b = await raw[CLIPS.indexOf(n)]; if (!b) return; try { const a = await ctx.decodeAudioData(b), l = a.getChannelData(0).slice(); send({ clips: { [n]: { l, r: a.numberOfChannels > 1 ? a.getChannelData(1).slice() : l, rate: a.sampleRate } } }); } catch {} }; const first = Promise.all(need.map(one)); first.then(async () => { for (const n of CLIPS) if (!need.includes(n)) await one(n); }); return first; };
 async function audio() {
   if (node) { ctx.resume(); return; } if (loading) return loading;
   return loading = (async () => { const C = window.AudioContext || window.webkitAudioContext; if (!C) throw Error('no audio'); ctx = new C({ latencyHint: 'interactive' }); ctx.resume();
@@ -209,7 +217,7 @@ async function audio() {
     let ok = false; if (ctx.audioWorklet) { try { await ctx.audioWorklet.addModule('dsp.js'); ok = true; } catch {} }
     if (ok) { const n = new AudioWorkletNode(ctx, 'engine-lab', { numberOfInputs: 0, outputChannelCount: [2] }); n.port.onmessage = e => { st = e.data; feel(); }; n.connect(ctx.destination); node = { post: m => n.port.postMessage(m), kind: 'worklet' }; }
     else { const sim = new EngineSim(ctx.sampleRate), n = ctx.createScriptProcessor(2048, 0, 2); n.onaudioprocess = e => { sim.process(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); st = sim.state(); feel(); }; n.connect(ctx.destination); node = { post: m => sim.msg(m), kind: 'script', n }; }
-    window.engineLab = node; send({ set: cfg(), vol: S.vol / 100 });
+    window.engineLab = node; send({ set: cfg(), vol: S.vol / 100 }); await Promise.race([unpack(), new Promise(r => setTimeout(r, 900))]);
   })().catch(() => { loading = null; toast('Sound could not start in this browser'); });
 }
 const power = v => { on = v; $('start').textContent = v ? 'Stop' : 'Start'; $('start').classList.toggle('on', v); };
@@ -385,11 +393,15 @@ const title = () => S.car ? `${carOf().make} ${carOf().name.replace(/ \(.*\)$/, 
 globalThis.Lab = { view: () => view, boxes: { GROUPS, BOXN, own: () => ownBox }, peakNm: () => Math.max(...curve.map(p => p.nm)), boostTop: () => boostTop, economy, title, words, power: () => begin(),  natural, loadCar, hp: () => Math.max(...curve.map(p => p.hp)), airWords: () => carOf()?.airWords && S.air === carOf().air ? carOf().airWords : NUM[S.air],  $, esc, get S() { return S; }, get st() { return st; }, get on() { return on; }, get tab() { return tab; }, get E() { return E; }, list, apply, send, begin, setPedal, show, toast, redline, plain, save, fitName, get theta() { return theta; }, faceName: () => face().name, inUnits, toastAll(t) { let n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(n.t); n.t = setTimeout(() => { n.hidden = true; }, 4000); }, tick() {} };
 if (fresh) loadCar('m3e46'); covers(); apply(); sndText();
 let t0 = 0, tl = 0, tg = 0, wasDeny = false; const ro = new ResizeObserver(() => { fitName(); if (tab === 'build') strip(); if (tab === 'graphs') graphs(); }); ro.observe(document.body);
+let touched3d = 0, lateAt = 0; const drawnLate = t => t - lateAt > 64 && (lateAt = t, true); for (const k of ['pointerdown', 'pointermove', 'wheel']) $('cv').addEventListener(k, () => { touched3d = performance.now(); }, { passive: true });
 function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; const red = redline(), x = st.rpm / red;
   if (t - tl > 100) { tl = t; hist.push([t / 1000, st.rpm]); while (hist.length > 170) hist.shift(); }
   if (tab === 'graphs' && t - tg > 100) { tg = t; live(); }
   crankSay();
   if (tab !== 'drive') return;
+  // nothing turns while the engine is off, so the picture is drawn 15 times a second. That leaves the phone free for menus and lists
+  // It keeps full speed for two seconds after the last movement, so the needles can settle
+  if (on || st.rpm > 30 || st.v > .3) touched3d = Math.max(touched3d, t + 500); if (t - touched3d > 1500 && !drawnLate(t)) return;
   creep(dt);
   // same revs as the sound. Slow motion is always one fifteenth of real speed, eased off above 9,000 rpm so the parts never seem to run backwards
   const real = Math.max(0, st.rpm) * 6, turn = !S.move ? 0 : dt * (S.realtime ? real : real < 54000 ? real / 15 : 3600 + 1200 * (1 - Math.exp((54000 - real) / 60000))); theta += turn;
